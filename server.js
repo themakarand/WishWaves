@@ -3,7 +3,6 @@ const express     = require('express');
 const mongoose    = require('mongoose');
 const multer      = require('multer');
 const cloudinary  = require('cloudinary').v2;
-const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const crypto      = require('crypto');
 const QRCode      = require('qrcode');
 const cors        = require('cors');
@@ -84,52 +83,65 @@ if (paymentEnabled) {
 }
 
 /* ─────────────────────────── Image Storage (Cloudinary or Local) ── */
+const CLOUD_NAME   = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+const CLOUD_KEY    = (process.env.CLOUDINARY_API_KEY || '').trim();
+const CLOUD_SECRET = (process.env.CLOUDINARY_API_SECRET || '').trim();
+
 const hasCloudinary = Boolean(
-  process.env.CLOUDINARY_CLOUD_NAME &&
-  process.env.CLOUDINARY_API_KEY &&
-  process.env.CLOUDINARY_API_SECRET &&
-  process.env.CLOUDINARY_CLOUD_NAME !== 'your_cloud_name' &&
-  process.env.CLOUDINARY_API_KEY !== 'your_api_key' &&
-  process.env.CLOUDINARY_API_SECRET !== 'your_api_secret'
+  CLOUD_NAME &&
+  CLOUD_KEY &&
+  CLOUD_SECRET &&
+  CLOUD_NAME !== 'your_cloud_name' &&
+  CLOUD_KEY !== 'your_api_key' &&
+  CLOUD_SECRET !== 'your_api_secret'
 );
 
-let storage;
 if (hasCloudinary) {
   cloudinary.config({
-    cloud_name:  process.env.CLOUDINARY_CLOUD_NAME,
-    api_key:     process.env.CLOUDINARY_API_KEY,
-    api_secret:  process.env.CLOUDINARY_API_SECRET,
-  });
-  storage = new CloudinaryStorage({
-    cloudinary,
-    params: {
-      folder:          'wishwave',
-      allowed_formats: ['jpg', 'jpeg', 'png', 'gif', 'webp'],
-      transformation:  [{ width: 1200, quality: 'auto', fetch_format: 'auto' }],
-    },
+    cloud_name:  CLOUD_NAME,
+    api_key:     CLOUD_KEY,
+    api_secret:  CLOUD_SECRET,
   });
   console.log('☁️  Using Cloudinary for image uploads');
 } else {
-  const localUploadDir = path.join(__dirname, 'public', 'uploads');
-  fs.mkdirSync(localUploadDir, { recursive: true });
-  storage = multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, localUploadDir),
-    filename:    (_req, file, cb) => {
-      const ext = path.extname(file.originalname) || '.jpg';
-      cb(null, `${Date.now()}-${generateId(8)}${ext}`);
-    },
-  });
   console.log('📁 Cloudinary not configured — using local public/uploads/ for images');
 }
 
+// Always parse uploads in memory first so req.body never fails mid-stream
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB per image
   fileFilter: (_req, file, cb) => {
     if (file.mimetype.startsWith('image/')) cb(null, true);
     else cb(new Error('Only image files allowed!'), false);
   },
 });
+
+function uploadBufferToCloudinary(file) {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder:         'wishwave',
+        resource_type:  'image',
+        transformation: [{ width: 1200, quality: 'auto', fetch_format: 'auto' }],
+      },
+      (err, result) => {
+        if (err) return reject(err);
+        resolve({ url: result.secure_url, publicId: result.public_id });
+      }
+    );
+    stream.end(file.buffer);
+  });
+}
+
+function saveBufferLocally(file) {
+  const localUploadDir = path.join(__dirname, 'public', 'uploads');
+  fs.mkdirSync(localUploadDir, { recursive: true });
+  const ext      = path.extname(file.originalname) || '.jpg';
+  const filename = `${Date.now()}-${generateId(8)}${ext}`;
+  fs.writeFileSync(path.join(localUploadDir, filename), file.buffer);
+  return { url: `/uploads/${filename}`, publicId: filename };
+}
 
 /* ─────────────────────────── Occasion Themes ────────────────────── */
 const THEMES = {
@@ -569,10 +581,21 @@ app.post('/api/create', createRateLimiter, (req, res) => {
         }
       }
 
-      const images = (req.files || []).map(f => ({
-        url:      hasCloudinary ? (f.path || f.secure_url || '') : `/uploads/${f.filename}`,
-        publicId: f.filename || f.public_id || '',
-      }));
+      let images = [];
+      if (req.files && req.files.length > 0) {
+        if (hasCloudinary) {
+          const uploaded = await Promise.allSettled(req.files.map(uploadBufferToCloudinary));
+          images = uploaded
+            .filter(r => r.status === 'fulfilled')
+            .map(r => r.value);
+          const failed = uploaded.filter(r => r.status === 'rejected');
+          if (failed.length > 0) {
+            console.warn('⚠️ Some Cloudinary uploads failed:', failed[0].reason?.message);
+          }
+        } else {
+          images = req.files.map(saveBufferLocally);
+        }
+      }
 
       const uniqueId = generateId(10);
 

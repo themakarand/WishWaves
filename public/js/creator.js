@@ -301,7 +301,13 @@ async function submitSurprise(paymentData = null) {
     state.photos.forEach(file => formData.append('images', file));
 
     const res  = await fetch('/api/create', { method: 'POST', body: formData });
-    const data = await res.json();
+    const raw  = await res.text();
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error(`Server error (${res.status})`);
+    }
 
     if (!res.ok) throw new Error(data.error || 'Server error');
 
