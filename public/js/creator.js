@@ -3,7 +3,10 @@
 ══════════════════════════════════════════════════════════════════ */
 
 // ── State ────────────────────────────────────────────────────────
+const DRAFT_KEY = 'wishwave_creator_draft';
+
 const state = {
+  step:        1,
   occasion:    null,
   fromName:    '',
   toName:      '',
@@ -12,16 +15,93 @@ const state = {
   qrDataUrl:   '',
   surpriseUrl: '',
   promoCode:   '',
+  paymentData: null,
 };
 
 let paymentConfig = { enabled: false, keyId: '', priceInr: 49, hasPromo: false };
+let selectedPresets = new Set();
+
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      step:        state.step,
+      occasion:    state.occasion,
+      fromName:    state.fromName,
+      toName:      state.toName,
+      selectedPresets: [...selectedPresets],
+      customMessage: document.getElementById('custom-message')?.value || '',
+      message:     state.message,
+      qrDataUrl:   state.qrDataUrl,
+      surpriseUrl: state.surpriseUrl,
+      promoCode:   state.promoCode,
+      paymentData: state.paymentData,
+    }));
+  } catch (e) { /* ignore storage quota errors */ }
+}
+
+function restoreDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+
+    if (d.occasion)    state.occasion    = d.occasion;
+    if (d.fromName)    state.fromName    = d.fromName;
+    if (d.toName)      state.toName      = d.toName;
+    if (d.message)     state.message     = d.message;
+    if (d.qrDataUrl)   state.qrDataUrl   = d.qrDataUrl;
+    if (d.surpriseUrl) state.surpriseUrl = d.surpriseUrl;
+    if (d.promoCode)   state.promoCode   = d.promoCode;
+    if (d.paymentData) state.paymentData = d.paymentData;
+    if (Array.isArray(d.selectedPresets)) {
+      selectedPresets = new Set(d.selectedPresets);
+    }
+
+    if (d.fromName) document.getElementById('fromName').value = d.fromName;
+    if (d.toName)   document.getElementById('toName').value   = d.toName;
+    if (d.customMessage) {
+      const ta = document.getElementById('custom-message');
+      ta.value = d.customMessage;
+      updateCharCount(d.customMessage);
+    }
+    if (d.promoCode) {
+      document.getElementById('promo-input').value = d.promoCode;
+      const statusEl = document.getElementById('promo-status');
+      statusEl.hidden = false;
+      statusEl.className = 'promo-status';
+      statusEl.textContent = 'Promo code applied! ₹0 ✦';
+    }
+
+    if (d.step === 5 && d.qrDataUrl && d.surpriseUrl) {
+      document.getElementById('qr-image').src = d.qrDataUrl;
+      document.getElementById('qr-to-name').textContent = state.toName;
+      document.getElementById('qr-url-text').textContent = d.surpriseUrl;
+      if (state.occasion) {
+        document.getElementById('qr-occasion-badge').textContent = `🎉 ${state.occasion.toUpperCase()}`;
+      }
+      goToStep(5);
+    } else if (d.step >= 2 && d.step <= 4 && d.occasion) {
+      goToStep(d.step);
+    }
+  } catch (e) { /* ignore corrupt draft */ }
+}
 
 // ── Init ─────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
+  restoreDraft();
   loadOccasions();
   loadPaymentConfig();
   initUploadZone();
   initTextarea();
+
+  document.getElementById('fromName').addEventListener('input', (e) => {
+    state.fromName = e.target.value.trim();
+    saveDraft();
+  });
+  document.getElementById('toName').addEventListener('input', (e) => {
+    state.toName = e.target.value.trim();
+    saveDraft();
+  });
 });
 
 async function loadPaymentConfig() {
@@ -83,12 +163,14 @@ async function applyPromoCode() {
       statusEl.className   = 'promo-status';
       statusEl.textContent = data.message || 'Promo code applied! ₹0 ✦';
       updatePaymentUI();
+      saveDraft();
       showToast('Promo code applied! 🎉', 'success');
     } else {
       state.promoCode = '';
       statusEl.className   = 'promo-status error';
       statusEl.textContent = data.error || 'Invalid promo code';
       updatePaymentUI();
+      saveDraft();
     }
   } catch {
     showToast('Could not verify promo code', 'error');
@@ -97,6 +179,7 @@ async function applyPromoCode() {
 
 // ── Step navigation ──────────────────────────────────────────────
 function goToStep(n) {
+  state.step = n;
   document.querySelectorAll('.creator-step').forEach(el => el.classList.remove('active'));
   document.getElementById(`step-${n}`).classList.add('active');
 
@@ -106,6 +189,7 @@ function goToStep(n) {
     el.classList.toggle('done',   s < n);
   });
 
+  saveDraft();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -119,7 +203,7 @@ async function loadOccasions() {
 
     list.forEach(occ => {
       const card = document.createElement('div');
-      card.className = 'occasion-card';
+      card.className = 'occasion-card' + (state.occasion === occ.key ? ' selected' : '');
       card.innerHTML = `
         <span class="oc-emoji">${occ.emoji}</span>
         <span class="oc-label">${occ.label}</span>
@@ -136,7 +220,9 @@ async function loadOccasions() {
 function selectOccasion(key, card) {
   document.querySelectorAll('.occasion-card').forEach(c => c.classList.remove('selected'));
   card.classList.add('selected');
+  if (state.occasion !== key) selectedPresets.clear();
   state.occasion = key;
+  saveDraft();
   setTimeout(() => goToStep(2), 300);
 }
 
@@ -225,8 +311,6 @@ function renderPreviews() {
 }
 
 // ── STEP 4: Messages (multi-select + custom) ──────────────────────
-let selectedPresets = new Set();
-
 async function loadPresetMessages() {
   if (!state.occasion) return;
   try {
@@ -234,12 +318,11 @@ async function loadPresetMessages() {
     const msgs = await res.json();
     const container = document.getElementById('preset-messages');
     container.innerHTML = '';
-    selectedPresets.clear();
 
     msgs.forEach((msg) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'preset-msg';
+      btn.className = 'preset-msg' + (selectedPresets.has(msg) ? ' chosen' : '');
       btn.innerHTML = `<span class="preset-check">✦</span><span class="preset-text"></span>`;
       btn.querySelector('.preset-text').textContent = msg;
 
@@ -251,6 +334,7 @@ async function loadPresetMessages() {
           selectedPresets.add(msg);
           btn.classList.add('chosen');
         }
+        saveDraft();
       });
       container.appendChild(btn);
     });
@@ -270,6 +354,7 @@ function initTextarea() {
   const ta = document.getElementById('custom-message');
   ta.addEventListener('input', () => {
     updateCharCount(ta.value);
+    saveDraft();
   });
 }
 
@@ -313,6 +398,7 @@ async function submitSurprise(paymentData = null) {
 
     state.qrDataUrl   = data.qrCode;
     state.surpriseUrl = data.surpriseUrl;
+    state.paymentData = null;
 
     document.getElementById('qr-image').src       = data.qrCode;
     document.getElementById('qr-to-name').textContent = state.toName;
@@ -343,9 +429,13 @@ async function generateSurprise() {
   }
   state.message = finalMsg;
 
-  // Free mode or valid owner promo code -> create directly
+  // Free mode, valid owner promo code, or already-paid retry -> create directly
   if (!paymentConfig.enabled || state.promoCode) {
     await submitSurprise();
+    return;
+  }
+  if (state.paymentData) {
+    await submitSurprise(state.paymentData);
     return;
   }
 
@@ -370,6 +460,8 @@ async function generateSurprise() {
       prefill:     { name: state.fromName },
       theme:       { color: '#b07f20' },
       handler: (response) => {
+        state.paymentData = response;
+        saveDraft();
         submitSurprise(response);
       },
       modal: {
@@ -450,6 +542,7 @@ async function shareWhatsApp() {
 
 function createNew() {
   // Reset state
+  state.step        = 1;
   state.occasion    = null;
   state.fromName    = '';
   state.toName      = '';
@@ -457,6 +550,9 @@ function createNew() {
   state.message     = '';
   state.qrDataUrl   = '';
   state.surpriseUrl = '';
+  state.paymentData = null;
+
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
 
   // Reset form fields
   selectedPresets.clear();
