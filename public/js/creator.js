@@ -238,6 +238,14 @@ function validateDetails() {
 }
 
 // ── STEP 3: Photo upload ──────────────────────────────────────────
+function validatePhotos() {
+  if (state.photos.length === 0) {
+    showToast('Please select at least 1 photograph', 'error');
+    return;
+  }
+  goToStep(4);
+}
+
 function initUploadZone() {
   const zone  = document.getElementById('upload-zone');
   const input = document.getElementById('photo-input');
