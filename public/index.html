@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WishWave — Bespoke Digital Keepsakes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/creator.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <header class="header">
+    <div class="brand-kicker">BESPOKE DIGITAL KEEPSAKES</div>
+    <div class="logo">Wish<span>Wave</span></div>
+    <p class="tagline">Craft an unforgettable moment, sealed in a private QR</p>
+  </header>
+
+  <!-- ═══════════════════ STEPS BAR ═══════════════════ -->
+  <nav class="steps-bar" aria-label="Progress">
+    <div class="step active" data-step="1"><span class="step-num">01</span><span class="step-label">Occasion</span></div>
+    <div class="step-line"></div>
+    <div class="step" data-step="2"><span class="step-num">02</span><span class="step-label">Details</span></div>
+    <div class="step-line"></div>
+    <div class="step" data-step="3"><span class="step-num">03</span><span class="step-label">Memories</span></div>
+    <div class="step-line"></div>
+    <div class="step" data-step="4"><span class="step-num">04</span><span class="step-label">Letter</span></div>
+    <div class="step-line"></div>
+    <div class="step" data-step="5"><span class="step-num">05</span><span class="step-label">QR Seal</span></div>
+  </nav>
+
+  <main class="container">
+
+    <!-- ═══════════════════ STEP 1: OCCASION ═══════════════════ -->
+    <section class="creator-step active" id="step-1">
+      <div class="step-header">
+        <span class="step-eyebrow">STEP 01</span>
+        <h2 class="step-title">Select the Occasion</h2>
+        <p class="step-subtitle">Choose a curated atmosphere for your private keepsake</p>
+      </div>
+      <div class="occasion-grid" id="occasion-grid">
+        <div class="occasion-skeleton"></div>
+        <div class="occasion-skeleton"></div>
+        <div class="occasion-skeleton"></div>
+        <div class="occasion-skeleton"></div>
+        <div class="occasion-skeleton"></div>
+        <div class="occasion-skeleton"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ STEP 2: DETAILS ═══════════════════ -->
+    <section class="creator-step" id="step-2">
+      <div class="step-header">
+        <span class="step-eyebrow">STEP 02</span>
+        <h2 class="step-title">Personalize the Names</h2>
+        <p class="step-subtitle">Address your keepsake with elegance</p>
+      </div>
+      <div class="form-card">
+        <div class="form-group">
+          <label for="fromName">From (Your Name)</label>
+          <input type="text" id="fromName" placeholder="e.g., Aarav" maxlength="40" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="toName">To (Recipient's Name)</label>
+          <input type="text" id="toName" placeholder="e.g., Meera" maxlength="40" autocomplete="off" />
+        </div>
+        <div class="form-actions">
+          <button class="btn-back" onclick="goToStep(1)">← Back</button>
+          <button class="btn-next" onclick="validateDetails()">Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ STEP 3: PHOTOS ═══════════════════ -->
+    <section class="creator-step" id="step-3">
+      <div class="step-header">
+        <span class="step-eyebrow">STEP 03</span>
+        <h2 class="step-title">Curate Your Memories</h2>
+        <p class="step-subtitle">Add up to 10 cherished photographs (optional)</p>
+      </div>
+      <div class="form-card">
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">✦</div>
+          <p class="upload-text">Drag & drop photographs here</p>
+          <p class="upload-sub">or click to browse your gallery</p>
+          <input type="file" id="photo-input" accept="image/*" multiple hidden />
+        </div>
+        <div class="photo-preview" id="photo-preview"></div>
+        <p class="photo-count" id="photo-count">0 / 10 photographs selected</p>
+        <div class="form-actions">
+          <button class="btn-back" onclick="goToStep(2)">← Back</button>
+          <button class="btn-next" onclick="goToStep(4)">Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ STEP 4: MESSAGE ═══════════════════ -->
+    <section class="creator-step" id="step-4">
+      <div class="step-header">
+        <span class="step-eyebrow">STEP 04</span>
+        <h2 class="step-title">Compose Your Letter</h2>
+        <p class="step-subtitle">Select one or more curated notes &amp; optionally add your own message</p>
+      </div>
+      <div class="form-card">
+        <p class="preset-label">CURATED NOTES (TAP TO SELECT MULTIPLE)</p>
+        <div class="preset-messages" id="preset-messages"></div>
+        <div class="divider"><span>AND / OR ADD YOUR OWN</span></div>
+        <p class="preset-label">PERSONAL MESSAGE (OPTIONAL)</p>
+        <textarea id="custom-message" placeholder="Write something timeless to include in your letter..." maxlength="600" rows="4"></textarea>
+        <p class="char-count" id="char-count">0 / 600</p>
+        <div class="form-actions">
+          <button class="btn-back" onclick="goToStep(3)">← Back</button>
+          <button class="btn-generate" onclick="generateSurprise()">
+            <span id="generate-text">✦ Seal & Generate QR</span>
+            <span id="generate-loader" hidden>Crafting Keepsake...</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ STEP 5: QR CODE ═══════════════════ -->
+    <section class="creator-step" id="step-5">
+      <div class="step-header">
+        <span class="step-eyebrow">STEP 05</span>
+        <h2 class="step-title">Your Keepsake is Sealed</h2>
+        <p class="step-subtitle">Share this private QR code — scanning reveals the experience</p>
+      </div>
+      <div class="qr-card">
+        <div class="qr-wrap">
+          <img id="qr-image" src="" alt="QR Code" />
+        </div>
+        <div class="qr-info">
+          <div class="occasion-badge" id="qr-occasion-badge"></div>
+          <p class="qr-desc"><strong id="qr-to-name"></strong> can scan this QR with Google Lens or any camera to unveil their private surprise.</p>
+          <p class="qr-url-label">PRIVATE LINK</p>
+          <div class="qr-url-box">
+            <span id="qr-url-text"></span>
+            <button class="btn-copy" id="btn-copy" onclick="copyLink()">Copy</button>
+          </div>
+        </div>
+        <div class="qr-actions">
+          <button class="btn-download" onclick="downloadQR()">Download QR Pass</button>
+          <button class="btn-preview" onclick="previewSurprise()">Preview Surprise ↗</button>
+          <button class="btn-whatsapp" onclick="shareWhatsApp()">Share on WhatsApp</button>
+          <button class="btn-new" onclick="createNew()">Create Another</button>
+        </div>
+        <div class="qr-tip">
+          <strong>Pro Tip:</strong> Download the QR image and send it privately on WhatsApp — scanning it opens the keepsake instantly.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/creator.js"></script>
+</body>
+</html>

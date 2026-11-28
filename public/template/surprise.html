@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fdf8f4" />
+  <title>A Private Keepsake For You ✦</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/surprise.css" />
+</head>
+<body>
+
+  <!-- Loading -->
+  <div class="loading-screen" id="loading-screen">
+    <div class="loading-emoji" id="loading-emoji">✦</div>
+    <p class="loading-text">Unveiling your private keepsake...</p>
+    <div class="loading-dots"><span></span><span></span><span></span></div>
+  </div>
+
+  <!-- Surprise content (hidden until loaded) -->
+  <div class="sparkles" aria-hidden="true"></div>
+  <main class="story" id="story" hidden>
+    <button class="nav-back" id="nav-back" aria-label="Previous screen" hidden>← Back</button>
+    <div class="progress" id="progress">1 / 1</div>
+
+    <!-- SCREEN 0: Intro -->
+    <section class="screen active" id="screen-0">
+      <div class="hearts" id="s0-hearts">✦　✧　✦</div>
+      <span class="eyebrow">A PRIVATE KEEPSAKE</span>
+      <h1 id="s0-title">Hey!</h1>
+      <p class="subtitle" id="s0-subtitle">Someone special crafted this<br>exclusively for you...</p>
+      <div class="art" id="s0-art">✦</div>
+      <button class="text-button next">Tap to unveil →</button>
+    </section>
+
+    <!-- SCREEN 1: Who it's from -->
+    <section class="screen" id="screen-1">
+      <div class="hearts">✦　✧　✦</div>
+      <div class="doodle">✦</div>
+      <h1 id="s1-title">With Warmth<br>From</h1>
+      <div class="from-badge" id="from-badge"></div>
+      <p class="subtitle">has a heartfelt note waiting for you</p>
+      <button class="text-button next">Continue →</button>
+    </section>
+
+    <!-- SCREEN 2: Occasion reveal -->
+    <section class="screen" id="screen-2">
+      <div class="hearts" id="s2-hearts">✧　✦　✧</div>
+      <div class="art" id="s2-art">✦</div>
+      <h1 id="s2-title">Special Occasion</h1>
+      <p class="subtitle" id="s2-subtitle">Written just for you</p>
+      <button class="text-button next">Open the letter →</button>
+    </section>
+
+    <!-- SCREEN 3: Letter -->
+    <section class="screen letter-screen" id="screen-3">
+      <div class="hearts">✦　✧　✦</div>
+      <div class="letter" id="letter-card">
+        <div class="letter-heart" id="letter-heart">✦</div>
+        <h2 id="letter-dear">Dear,</h2>
+        <div class="letter-body" id="letter-body"></div>
+        <div class="signoff" id="letter-signoff">Warmly,</div>
+      </div>
+      <button class="pill-button next" id="memories-btn" hidden>View Our Memories →</button>
+      <button class="pill-button next" id="skip-memories-btn">Continue →</button>
+    </section>
+
+    <!-- SCREEN 4: Memories (shown only if images exist) -->
+    <section class="screen memories-screen" id="screen-4" hidden>
+      <div class="hearts">✦　✧　✦</div>
+      <h1>Our Memories</h1>
+      <p class="subtitle">Captured moments we cherish</p>
+
+      <div class="memory-showcase" id="memory-showcase">
+        <div class="memory-frame" id="memory-frame">
+          <img id="memory-active-img" src="" alt="Featured memory" />
+          <div class="memory-counter" id="memory-counter">01 / 01</div>
+          <button class="memory-nav prev" id="memory-prev" aria-label="Previous photo">‹</button>
+          <button class="memory-nav next-photo" id="memory-next" aria-label="Next photo">›</button>
+        </div>
+        <div class="memory-thumbs" id="memory-thumbs"></div>
+      </div>
+
+      <p class="memory-caption">Tap any photo to view full screen ✦</p>
+      <button class="text-button next">One last note ↓</button>
+    </section>
+
+    <!-- SCREEN 5: Final -->
+    <section class="screen final-screen" id="screen-5">
+      <div class="hearts">✦　✧　✦</div>
+      <div class="art final-art" id="final-art">✦</div>
+      <h1 id="final-title">Always Cherished</h1>
+      <p class="subtitle" id="final-from-line"></p>
+      <button class="pill-button" id="yes-button">I felt it ✦</button>
+      <button class="outline-button" id="maybe-button">Still thinking...</button>
+      <p class="final-message" id="final-message"></p>
+    </section>
+
+  </main>
+
+  <!-- Full-screen photo lightbox -->
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lightbox-close" id="lightbox-close" aria-label="Close photo">✕</button>
+    <button class="lightbox-nav prev" id="lightbox-prev" aria-label="Previous photo">‹</button>
+    <img id="lightbox-img" src="" alt="Memory full view" />
+    <button class="lightbox-nav next" id="lightbox-next" aria-label="Next photo">›</button>
+  </div>
+
+  <script src="/js/surprise.js"></script>
+</body>
+</html>
