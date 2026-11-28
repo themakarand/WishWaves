@@ -11,14 +11,89 @@ const state = {
   message:     '',
   qrDataUrl:   '',
   surpriseUrl: '',
+  promoCode:   '',
 };
+
+let paymentConfig = { enabled: false, keyId: '', priceInr: 49, hasPromo: false };
 
 // ── Init ─────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   loadOccasions();
+  loadPaymentConfig();
   initUploadZone();
   initTextarea();
 });
+
+async function loadPaymentConfig() {
+  try {
+    const res = await fetch('/api/payment/config');
+    if (!res.ok) return;
+    paymentConfig = await res.json();
+    updatePaymentUI();
+  } catch { /* fallback to free mode */ }
+}
+
+function updatePaymentUI() {
+  const box      = document.getElementById('payment-box');
+  const priceEl  = document.getElementById('payment-price');
+  const genText  = document.getElementById('generate-text');
+  const promoRow = document.getElementById('promo-row');
+
+  if (!paymentConfig.enabled) {
+    box.hidden = true;
+    genText.textContent = '✦ Seal & Generate QR';
+    return;
+  }
+
+  box.hidden = false;
+  promoRow.hidden = !paymentConfig.hasPromo;
+
+  if (state.promoCode) {
+    priceEl.textContent = 'FREE (₹0)';
+    priceEl.classList.add('free');
+    genText.textContent = '✦ Seal & Generate QR (Free)';
+  } else {
+    priceEl.textContent = `₹${paymentConfig.priceInr}`;
+    priceEl.classList.remove('free');
+    genText.textContent = `✦ Pay ₹${paymentConfig.priceInr} & Generate QR`;
+  }
+}
+
+async function applyPromoCode() {
+  const input    = document.getElementById('promo-input');
+  const statusEl = document.getElementById('promo-status');
+  const code     = input.value.trim();
+
+  if (!code) {
+    showToast('Please enter a promo code', 'error');
+    return;
+  }
+
+  try {
+    const res  = await fetch('/api/payment/verify-promo', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ promoCode: code }),
+    });
+    const data = await res.json();
+
+    statusEl.hidden = false;
+    if (res.ok && data.valid) {
+      state.promoCode = code;
+      statusEl.className   = 'promo-status';
+      statusEl.textContent = data.message || 'Promo code applied! ₹0 ✦';
+      updatePaymentUI();
+      showToast('Promo code applied! 🎉', 'success');
+    } else {
+      state.promoCode = '';
+      statusEl.className   = 'promo-status error';
+      statusEl.textContent = data.error || 'Invalid promo code';
+      updatePaymentUI();
+    }
+  } catch {
+    showToast('Could not verify promo code', 'error');
+  }
+}
 
 // ── Step navigation ──────────────────────────────────────────────
 function goToStep(n) {
@@ -203,19 +278,7 @@ function updateCharCount(val) {
 }
 
 // ── STEP 5: Generate & QR ─────────────────────────────────────────
-async function generateSurprise() {
-  const customMsg = document.getElementById('custom-message').value.trim();
-  const parts     = [...selectedPresets];
-  if (customMsg) parts.push(customMsg);
-  const finalMsg  = parts.join('\n\n');
-
-  if (!finalMsg) {
-    showToast('Please select at least one note or write a message', 'error');
-    return;
-  }
-  state.message = finalMsg;
-
-  // Disable button
+async function submitSurprise(paymentData = null) {
   const genBtn    = document.querySelector('.btn-generate');
   const genText   = document.getElementById('generate-text');
   const genLoader = document.getElementById('generate-loader');
@@ -229,6 +292,12 @@ async function generateSurprise() {
     formData.append('fromName',  state.fromName);
     formData.append('toName',    state.toName);
     formData.append('message',   state.message);
+    if (state.promoCode) formData.append('promoCode', state.promoCode);
+    if (paymentData) {
+      formData.append('razorpay_order_id',   paymentData.razorpay_order_id);
+      formData.append('razorpay_payment_id', paymentData.razorpay_payment_id);
+      formData.append('razorpay_signature',  paymentData.razorpay_signature);
+    }
     state.photos.forEach(file => formData.append('images', file));
 
     const res  = await fetch('/api/create', { method: 'POST', body: formData });
@@ -239,7 +308,6 @@ async function generateSurprise() {
     state.qrDataUrl   = data.qrCode;
     state.surpriseUrl = data.surpriseUrl;
 
-    // Populate QR step
     document.getElementById('qr-image').src       = data.qrCode;
     document.getElementById('qr-to-name').textContent = state.toName;
     document.getElementById('qr-url-text').textContent = data.surpriseUrl;
@@ -254,6 +322,57 @@ async function generateSurprise() {
     genBtn.disabled    = false;
     genText.hidden     = false;
     genLoader.hidden   = true;
+  }
+}
+
+async function generateSurprise() {
+  const customMsg = document.getElementById('custom-message').value.trim();
+  const parts     = [...selectedPresets];
+  if (customMsg) parts.push(customMsg);
+  const finalMsg  = parts.join('\n\n');
+
+  if (!finalMsg) {
+    showToast('Please select at least one note or write a message', 'error');
+    return;
+  }
+  state.message = finalMsg;
+
+  // Free mode or valid owner promo code -> create directly
+  if (!paymentConfig.enabled || state.promoCode) {
+    await submitSurprise();
+    return;
+  }
+
+  // Otherwise open Razorpay Checkout
+  if (typeof Razorpay === 'undefined') {
+    showToast('Payment SDK failed to load. Please refresh.', 'error');
+    return;
+  }
+
+  try {
+    const orderRes  = await fetch('/api/payment/create-order', { method: 'POST' });
+    const orderData = await orderRes.json();
+    if (!orderRes.ok) throw new Error(orderData.error || 'Could not start payment');
+
+    const rzp = new Razorpay({
+      key:         orderData.keyId,
+      amount:      orderData.amount,
+      currency:    orderData.currency,
+      name:        'WishWave',
+      description: `Private Keepsake QR for ${state.toName}`,
+      order_id:    orderData.orderId,
+      prefill:     { name: state.fromName },
+      theme:       { color: '#b07f20' },
+      handler: (response) => {
+        submitSurprise(response);
+      },
+      modal: {
+        ondismiss: () => showToast('Payment cancelled', 'error'),
+      },
+    });
+    rzp.open();
+  } catch (err) {
+    showToast(err.message || 'Payment error', 'error');
   }
 }
 
@@ -335,6 +454,10 @@ function createNew() {
 
   // Reset form fields
   selectedPresets.clear();
+  state.promoCode = '';
+  document.getElementById('promo-input').value = '';
+  document.getElementById('promo-status').hidden = true;
+  updatePaymentUI();
   document.getElementById('fromName').value     = '';
   document.getElementById('toName').value       = '';
   document.getElementById('custom-message').value = '';

@@ -9,6 +9,7 @@ const QRCode      = require('qrcode');
 const cors        = require('cors');
 const path        = require('path');
 const fs          = require('fs');
+const Razorpay    = require('razorpay');
 
 // Simple unique ID generator (replaces nanoid)
 function generateId(len = 10) {
@@ -44,18 +45,43 @@ if (!mongoUri) {
 }
 
 const SurpriseSchema = new mongoose.Schema({
-  uniqueId:    { type: String, required: true, unique: true, index: true },
-  occasion:    { type: String, required: true },
-  fromName:    { type: String, required: true },
-  toName:      { type: String, required: true },
-  message:     { type: String, required: true },
-  images:      [{ url: String, publicId: String }],
-  theme:       { type: Object },
-  viewCount:   { type: Number, default: 0 },
-  createdAt:   { type: Date,   default: Date.now }
+  uniqueId:      { type: String, required: true, unique: true, index: true },
+  occasion:      { type: String, required: true },
+  fromName:      { type: String, required: true },
+  toName:        { type: String, required: true },
+  message:       { type: String, required: true },
+  images:        [{ url: String, publicId: String }],
+  theme:         { type: Object },
+  paymentStatus: { type: String, default: 'free' },
+  paymentId:     { type: String, default: '' },
+  viewCount:     { type: Number, default: 0 },
+  createdAt:     { type: Date,   default: Date.now }
 });
 
 const Surprise = mongoose.model('Surprise', SurpriseSchema);
+
+/* ─────────────────────────── Razorpay & Promo Config ────────────── */
+const RAZORPAY_KEY_ID     = (process.env.RAZORPAY_KEY_ID || '').trim();
+const RAZORPAY_KEY_SECRET = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+const PRICE_INR           = Math.max(1, parseInt(process.env.PRICE_INR || '49', 10) || 49);
+const ADMIN_PROMO_CODE    = (process.env.ADMIN_PROMO_CODE || '').trim();
+
+const paymentEnabled = Boolean(
+  RAZORPAY_KEY_ID &&
+  RAZORPAY_KEY_SECRET &&
+  !RAZORPAY_KEY_ID.includes('your_') &&
+  !RAZORPAY_KEY_SECRET.includes('your_')
+);
+
+const razorpayClient = paymentEnabled
+  ? new Razorpay({ key_id: RAZORPAY_KEY_ID, key_secret: RAZORPAY_KEY_SECRET })
+  : null;
+
+if (paymentEnabled) {
+  console.log(`💳 Razorpay enabled (₹${PRICE_INR} per keepsake)`);
+} else {
+  console.log('🎁 Razorpay not configured — running in free mode');
+}
 
 /* ─────────────────────────── Image Storage (Cloudinary or Local) ── */
 const hasCloudinary = Boolean(
@@ -433,6 +459,51 @@ function createRateLimiter(req, res, next) {
   next();
 }
 
+// Payment config for frontend
+app.get('/api/payment/config', (_req, res) => {
+  res.json({
+    enabled:  paymentEnabled,
+    keyId:    paymentEnabled ? RAZORPAY_KEY_ID : '',
+    priceInr: PRICE_INR,
+    hasPromo: Boolean(ADMIN_PROMO_CODE),
+  });
+});
+
+// Verify admin/owner promo code
+app.post('/api/payment/verify-promo', (req, res) => {
+  const code = String(req.body?.promoCode || '').trim();
+  if (!ADMIN_PROMO_CODE || !code) {
+    return res.status(400).json({ valid: false, error: 'Invalid promo code' });
+  }
+  if (code.toLowerCase() === ADMIN_PROMO_CODE.toLowerCase()) {
+    return res.json({ valid: true, message: 'Promo code applied! ₹0 (Free) ✦' });
+  }
+  return res.status(400).json({ valid: false, error: 'Invalid promo code' });
+});
+
+// Create Razorpay order
+app.post('/api/payment/create-order', async (_req, res) => {
+  if (!razorpayClient) {
+    return res.status(400).json({ error: 'Razorpay is not configured' });
+  }
+  try {
+    const order = await razorpayClient.orders.create({
+      amount:   PRICE_INR * 100, // paise
+      currency: 'INR',
+      receipt:  `ww_${Date.now()}_${generateId(4)}`,
+    });
+    return res.json({
+      orderId:  order.id,
+      amount:   order.amount,
+      currency: order.currency,
+      keyId:    RAZORPAY_KEY_ID,
+    });
+  } catch (err) {
+    console.error('❌ Razorpay order error:', err);
+    return res.status(500).json({ error: 'Could not start payment. Please try again.' });
+  }
+});
+
 // Create a new surprise
 app.post('/api/create', createRateLimiter, (req, res) => {
   if (mongoose.connection.readyState !== 1) {
@@ -445,7 +516,16 @@ app.post('/api/create', createRateLimiter, (req, res) => {
       console.warn('⚠️ Upload warning (continuing without images):', uploadErr.message);
     }
     try {
-      const { occasion, fromName, toName, message } = req.body;
+      const {
+        occasion,
+        fromName,
+        toName,
+        message,
+        promoCode,
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature,
+      } = req.body;
 
       if (!occasion || !fromName || !toName || !message) {
         return res.status(400).json({ error: 'All fields are required' });
@@ -459,6 +539,35 @@ app.post('/api/create', createRateLimiter, (req, res) => {
 
       const theme = THEMES[occasion];
       if (!theme) return res.status(400).json({ error: 'Invalid occasion' });
+
+      // Verify payment or owner promo code when Razorpay is enabled
+      let paymentStatus = 'free';
+      let paymentId     = '';
+      if (paymentEnabled) {
+        const enteredPromo = String(promoCode || '').trim();
+        const isPromoValid = Boolean(
+          ADMIN_PROMO_CODE &&
+          enteredPromo &&
+          enteredPromo.toLowerCase() === ADMIN_PROMO_CODE.toLowerCase()
+        );
+
+        if (isPromoValid) {
+          paymentStatus = 'promo';
+        } else {
+          if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+            return res.status(402).json({ error: 'Payment is required to generate your QR' });
+          }
+          const expectedSig = crypto
+            .createHmac('sha256', RAZORPAY_KEY_SECRET)
+            .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+            .digest('hex');
+          if (expectedSig !== razorpay_signature) {
+            return res.status(402).json({ error: 'Payment verification failed' });
+          }
+          paymentStatus = 'paid';
+          paymentId     = razorpay_payment_id;
+        }
+      }
 
       const images = (req.files || []).map(f => ({
         url:      hasCloudinary ? (f.path || f.secure_url || '') : `/uploads/${f.filename}`,
@@ -475,6 +584,8 @@ app.post('/api/create', createRateLimiter, (req, res) => {
         message:   message.trim(),
         images,
         theme,
+        paymentStatus,
+        paymentId,
       });
 
       await surprise.save();

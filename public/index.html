@@ -110,6 +110,20 @@
         <p class="preset-label">PERSONAL MESSAGE (OPTIONAL)</p>
         <textarea id="custom-message" placeholder="Write something timeless to include in your letter..." maxlength="600" rows="4"></textarea>
         <p class="char-count" id="char-count">0 / 600</p>
+
+        <!-- Payment & Promo Section (shown when Razorpay is enabled) -->
+        <div class="payment-box" id="payment-box" hidden>
+          <div class="payment-header">
+            <span class="payment-title">Keepsake Pass</span>
+            <span class="payment-price" id="payment-price">₹49</span>
+          </div>
+          <div class="promo-row" id="promo-row">
+            <input type="text" id="promo-input" placeholder="Have a promo code?" maxlength="32" autocomplete="off" />
+            <button type="button" class="btn-promo" id="btn-apply-promo" onclick="applyPromoCode()">Apply</button>
+          </div>
+          <p class="promo-status" id="promo-status" hidden></p>
+        </div>
+
         <div class="form-actions">
           <button class="btn-back" onclick="goToStep(3)">← Back</button>
           <button class="btn-generate" onclick="generateSurprise()">
@@ -156,6 +170,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="/js/creator.js"></script>
 </body>
 </html>
