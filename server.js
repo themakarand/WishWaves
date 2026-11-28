@@ -26,9 +26,13 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 /* ─────────────────────────── MongoDB ────────────────────────────── */
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('✅ MongoDB connected'))
-  .catch(err => console.error('❌ MongoDB error:', err));
+if (!process.env.MONGODB_URI) {
+  console.error('❌ MONGODB_URI is not set in environment variables!');
+} else {
+  mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+    .then(() => console.log('✅ MongoDB connected'))
+    .catch(err => console.error('❌ MongoDB error:', err.message));
+}
 
 const SurpriseSchema = new mongoose.Schema({
   uniqueId:    { type: String, required: true, unique: true, index: true },
@@ -375,6 +379,16 @@ const MESSAGES = {
 
 /* ─────────────────────────── API Routes ─────────────────────────── */
 
+// Health check (for debugging Render env/DB status)
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    mongoConnected: mongoose.connection.readyState === 1,
+    mongoState:     mongoose.connection.readyState,
+    storage:        hasCloudinary ? 'cloudinary' : 'local',
+  });
+});
+
 // Get all occasions
 app.get('/api/occasions', (_req, res) => {
   const list = Object.entries(THEMES).map(([key, val]) => ({
@@ -411,6 +425,11 @@ function createRateLimiter(req, res, next) {
 
 // Create a new surprise
 app.post('/api/create', createRateLimiter, (req, res) => {
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
+      error: 'Database is not connected yet. Please check MONGODB_URI and Atlas Network Access (0.0.0.0/0).',
+    });
+  }
   upload.array('images', 10)(req, res, async (uploadErr) => {
     if (uploadErr) {
       console.warn('⚠️ Upload warning (continuing without images):', uploadErr.message);
