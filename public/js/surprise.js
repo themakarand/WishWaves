@@ -22,6 +22,8 @@ function showScreen(index) {
   document.getElementById('progress').textContent = `${currentScreen + 1} / ${screens.length}`;
   const backBtn = document.getElementById('nav-back');
   if (backBtn) backBtn.hidden = currentScreen === 0;
+  // Save current screen so refresh restores position
+  try { sessionStorage.setItem('ww_screen_' + uniqueId, currentScreen); } catch(e) {}
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -307,7 +309,9 @@ async function buildSurprise(data) {
 
   initFleeButton();
   bindNextButtons();
-  showScreen(0);
+  // Restore last screen position after refresh
+  const _saved = parseInt(sessionStorage.getItem('ww_screen_' + uniqueId) || '0', 10);
+  showScreen(isNaN(_saved) ? 0 : _saved);
 
   // ── Fade out loading screen ───────────────────────────────────
   const loadEl = document.getElementById('loading-screen');
