@@ -26,12 +26,21 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 /* ─────────────────────────── MongoDB ────────────────────────────── */
-if (!process.env.MONGODB_URI) {
+let lastMongoError = null;
+const mongoUri = (process.env.MONGODB_URI || '').trim();
+if (!mongoUri) {
+  lastMongoError = 'MONGODB_URI is not set';
   console.error('❌ MONGODB_URI is not set in environment variables!');
 } else {
-  mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
-    .then(() => console.log('✅ MongoDB connected'))
-    .catch(err => console.error('❌ MongoDB error:', err.message));
+  mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10000 })
+    .then(() => {
+      lastMongoError = null;
+      console.log('✅ MongoDB connected');
+    })
+    .catch(err => {
+      lastMongoError = err.message;
+      console.error('❌ MongoDB error:', err.message);
+    });
 }
 
 const SurpriseSchema = new mongoose.Schema({
@@ -385,6 +394,7 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     mongoConnected: mongoose.connection.readyState === 1,
     mongoState:     mongoose.connection.readyState,
+    mongoError:     lastMongoError,
     storage:        hasCloudinary ? 'cloudinary' : 'local',
   });
 });
