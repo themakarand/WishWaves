@@ -25,17 +25,17 @@
   <main class="story" id="story" hidden>
     <div class="top-bar">
       <button class="nav-back" id="nav-back" aria-label="Previous screen" hidden>← Back</button>
-      <div class="progress-pill" id="progress">1 / 5</div>
+      <div class="progress-pill" id="progress">1 / 7</div>
     </div>
 
-    <!-- SCREEN 0: Interactive Ritual Intro (Candle / Glowing Emblem) -->
+    <!-- SCREEN 0: Occasion Ritual Intro -->
     <section class="screen active" id="screen-0">
       <span class="eyebrow" id="s0-eyebrow">A PRIVATE KEEPSAKE</span>
       <h1 class="hero-serif" id="s0-title">First things first ✦</h1>
       <p class="subtitle" id="s0-subtitle">Someone special crafted this exclusively for you...</p>
 
-      <!-- Interactive Centerpiece (Candle for Birthday / Glowing Orb for others) -->
       <div class="ritual-stage" id="ritual-stage" role="button" tabindex="0" aria-label="Tap to begin">
+        <!-- Birthday Cake + Candle -->
         <div class="candle-wrap" id="candle-wrap" hidden>
           <div class="candle-halo"></div>
           <div class="candle-flame" id="candle-flame">
@@ -45,44 +45,59 @@
           <div class="candle-body">
             <div class="candle-drip"></div>
           </div>
+          <div class="cake-tier">
+            <div class="cake-icing"></div>
+          </div>
         </div>
-        <div class="emblem-wrap" id="emblem-wrap">
+
+        <!-- Glowing Occasion Emblem Orb -->
+        <div class="emblem-wrap" id="emblem-wrap" hidden>
           <div class="emblem-halo"></div>
           <div class="emblem-ring"></div>
           <div class="emblem-icon" id="s0-art">✦</div>
         </div>
       </div>
 
-      <p class="tap-hint" id="s0-hint">Tap to light the moment ✨</p>
+      <p class="tap-hint" id="s0-hint">Tap to begin ✨</p>
     </section>
 
     <!-- SCREEN 1: From + Occasion Reveal -->
     <section class="screen" id="screen-1">
       <div class="from-pill" id="from-badge">Someone Special</div>
       <div class="emblem-mini" id="s1-art">✦</div>
-      <h1 class="hero-serif" id="s1-title">Happy Birthday</h1>
+      <h1 class="hero-serif" id="s1-title">Special Occasion</h1>
       <p class="subtitle" id="s1-subtitle">A heartfelt experience made just for you</p>
       <button class="gold-button next" id="s1-next">Begin the Surprise →</button>
     </section>
 
-    <!-- SCREEN 2: Pop the Balloons / Keepsakes Minigame + Glassmorphic Reason Cards -->
-    <section class="screen balloons-screen" id="screen-2">
-      <span class="eyebrow" id="s2-eyebrow">5 LITTLE REASONS</span>
-      <h1 class="hero-serif small" id="s2-title">Pop the balloons 🎈</h1>
-      <p class="subtitle compact" id="s2-subtitle">5 balloons. Each one holds a reason you're cherished. Pop them all!</p>
+    <!-- SCREEN 2: Interactive 5-Item Unlock (Balloons / Hearts / Lanterns / Orbs) -->
+    <section class="screen interactive-screen" id="screen-2">
+      <span class="eyebrow" id="s2-eyebrow">5 LITTLE SECRETS</span>
+      <h1 class="hero-serif small" id="s2-title">Pop them all</h1>
+      <p class="subtitle compact" id="s2-subtitle">Tap each one to unlock a reason you're cherished</p>
 
-      <div class="balloon-arena" id="balloon-arena"></div>
-
-      <div class="reasons-stack" id="reasons-stack"></div>
+      <div class="interactive-arena" id="interactive-arena"></div>
+      <div class="live-reveal-toast" id="live-reveal-toast"></div>
 
       <div class="pop-footer">
-        <span class="pop-counter" id="pop-counter">0 / 5 revealed</span>
-        <button class="gold-button next" id="balloon-next-btn" hidden>Continue →</button>
+        <span class="pop-counter" id="pop-counter">0 / 5 unlocked</span>
+        <button class="gold-button next" id="unlock-next-btn" hidden>View All 5 Reasons →</button>
       </div>
     </section>
 
-    <!-- SCREEN 3: Memories Showcase (shown only if images exist) -->
-    <section class="screen memories-screen" id="screen-3" hidden>
+    <!-- SCREEN 3: Dedicated Glassmorphic Reason Cards Showcase -->
+    <section class="screen reasons-screen" id="screen-3">
+      <span class="eyebrow" id="s3-eyebrow">JUST FOR YOU</span>
+      <h1 class="hero-serif small" id="s3-title">5 Reasons Why</h1>
+      <p class="subtitle compact" id="s3-subtitle">Every single word comes straight from the heart</p>
+
+      <div class="reasons-stack" id="reasons-stack"></div>
+
+      <button class="gold-button next" id="reasons-next-btn">Continue →</button>
+    </section>
+
+    <!-- SCREEN 4: Memories Showcase (shown only if images exist) -->
+    <section class="screen memories-screen" id="screen-4" hidden>
       <span class="eyebrow">CAPTURED MOMENTS</span>
       <h1 class="hero-serif small">Our Memories</h1>
       <p class="subtitle compact">Moments frozen in time just for us</p>
@@ -101,8 +116,8 @@
       <button class="gold-button next">One last thing →</button>
     </section>
 
-    <!-- SCREEN 4: 3D Golden Envelope Reveal -->
-    <section class="screen envelope-screen" id="screen-4">
+    <!-- SCREEN 5: 3D Golden Envelope Reveal -->
+    <section class="screen envelope-screen" id="screen-5">
       <span class="eyebrow">SEALED WITH LOVE</span>
       <h1 class="hero-serif" id="env-title">One last thing...</h1>
       <p class="subtitle">Tap the golden envelope to unseal your letter</p>
@@ -124,8 +139,8 @@
       <p class="tap-hint">Tap to open 💌</p>
     </section>
 
-    <!-- SCREEN 5: Ruled Ivory Parchment Letter + Interactive Finale -->
-    <section class="screen letter-screen" id="screen-5">
+    <!-- SCREEN 6: Dedicated Ruled Ivory Parchment Letter -->
+    <section class="screen letter-screen" id="screen-6">
       <div class="parchment-card" id="letter-card">
         <div class="parchment-glow"></div>
         <div class="parchment-header">
@@ -136,14 +151,20 @@
         <div class="parchment-signoff" id="letter-signoff">— With love</div>
       </div>
 
-      <div class="finale-actions" id="finale-actions">
-        <h3 class="finale-question" id="final-title">Always Cherished</h3>
-        <div class="finale-buttons">
-          <button class="gold-button" id="yes-button">I felt it ✦</button>
-          <button class="ghost-button" id="maybe-button">Still thinking...</button>
-        </div>
-        <p class="final-message" id="final-message"></p>
+      <button class="gold-button next" id="letter-next-btn">One Final Question →</button>
+    </section>
+
+    <!-- SCREEN 7: Dedicated Interactive Finale (Funny Button + Emoji Rain) -->
+    <section class="screen final-screen" id="screen-7">
+      <span class="eyebrow" id="final-eyebrow">FROM THE HEART</span>
+      <div class="emblem-mini final-art" id="final-art">✦</div>
+      <h1 class="hero-serif" id="final-title">Always Cherished</h1>
+      <p class="subtitle" id="final-from-line"></p>
+      <div class="finale-buttons">
+        <button class="gold-button" id="yes-button">I felt it ✦</button>
+        <button class="ghost-button" id="maybe-button">Still thinking...</button>
       </div>
+      <p class="final-message" id="final-message"></p>
     </section>
 
   </main>

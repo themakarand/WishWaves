@@ -1,11 +1,87 @@
 /* ══════════════════════════════════════════════════════════════════
    surprise.js — WishWave Cosmic Luxury Interactive Keepsake
-   Loaded on /s/:id — dynamic per occasion
+   Dedicated 8-screen flow + occasion-specific interactive themes
 ══════════════════════════════════════════════════════════════════ */
 
 const uniqueId = location.pathname.split('/').pop();
 
-// ── Occasion-tailored 5 reasons & ritual copy ─────────────────────
+// ── Occasion-specific interactive profiles ────────────────────────
+const OCCASION_PROFILES = {
+  birthday: {
+    shape: 'balloon',
+    itemIcon: '🎈',
+    eyebrow: '5 BIRTHDAY WISHES',
+    title: 'Pop the balloons 🎈',
+    subtitle: '5 balloons. Each one holds a reason you\'re celebrated. Pop them all!',
+    reasonsTitle: '5 Reasons We Celebrate You',
+    nextBtn: 'View All 5 Reasons →',
+  },
+  apology: {
+    shape: 'lantern',
+    itemIcon: '🏮',
+    eyebrow: '5 HEALING PROMISES',
+    title: 'Light the lanterns 🕊️',
+    subtitle: 'Tap each lantern to reveal a sincere promise from {from}',
+    reasonsTitle: '5 Promises From the Heart',
+    nextBtn: 'Read All 5 Promises →',
+  },
+  anniversary: {
+    shape: 'orb',
+    itemIcon: '💍',
+    eyebrow: '5 GOLDEN MILESTONES',
+    title: 'Unlock your milestones 💍',
+    subtitle: '5 radiant orbs celebrating every moment with you',
+    reasonsTitle: '5 Reasons Forever Feels Right',
+    nextBtn: 'View All 5 Milestones →',
+  },
+  engagement: {
+    shape: 'orb',
+    itemIcon: '💎',
+    eyebrow: '5 RADIANT WISHES',
+    title: 'Unlock the diamonds 💎',
+    subtitle: 'Tap each diamond to reveal a blessing for your forever',
+    reasonsTitle: '5 Wishes For Forever',
+    nextBtn: 'View All 5 Wishes →',
+  },
+  friendshipday: {
+    shape: 'orb',
+    itemIcon: '🌟',
+    eyebrow: '5 FRIENDSHIP STARS',
+    title: 'Light the stars 🌟',
+    subtitle: '5 stars for a once-in-a-lifetime friend',
+    reasonsTitle: '5 Reasons You\'re Irreplaceable',
+    nextBtn: 'View All 5 Stars →',
+  },
+  missyou: {
+    shape: 'orb',
+    itemIcon: '🌙',
+    eyebrow: '5 MOONLIGHT WISHES',
+    title: 'Catch the moonlight 🌙',
+    subtitle: '5 wishes sent across the distance by {from}',
+    reasonsTitle: '5 Reasons You\'re Missed',
+    nextBtn: 'View All 5 Wishes →',
+  },
+  romantic: {
+    shape: 'heart',
+    itemIcon: '💘',
+    eyebrow: '5 LOVE NOTES',
+    title: 'Unlock the hearts 💘',
+    subtitle: '5 glowing hearts sealed by {from}. Tap each one to reveal!',
+    reasonsTitle: '5 Reasons {from} Adores You',
+    nextBtn: 'View All 5 Love Notes →',
+  },
+};
+
+function getProfile(occasion) {
+  if (OCCASION_PROFILES[occasion]) return OCCASION_PROFILES[occasion];
+  const romanticKeys = ['valentines', 'roseday', 'kissday', 'hugday', 'proposeday', 'propose', 'loveyou'];
+  if (romanticKeys.includes(occasion)) {
+    const iconMap = { roseday: '🌹', kissday: '💋', hugday: '🤗', proposeday: '💍', propose: '💍' };
+    return { ...OCCASION_PROFILES.romantic, itemIcon: iconMap[occasion] || '💘' };
+  }
+  return OCCASION_PROFILES.romantic;
+}
+
 const OCCASION_REASONS = {
   birthday: [
     'Your smile lights up every single room you walk into',
@@ -35,13 +111,6 @@ const OCCASION_REASONS = {
     'Together you make the most radiant team',
     'Forever begins right here, hand in hand',
   ],
-  valentines: [
-    'You are the very first thought on {from}\'s mind',
-    'Your laugh is {from}\'s favorite sound in the world',
-    'With you, every day feels like Valentine\'s Day',
-    'You make {from} feel truly seen and deeply loved',
-    'There is nobody else {from} would rather do life with',
-  ],
   friendshipday: [
     'You show up even when no one else knows what to say',
     'With you, even silence feels warm and effortless',
@@ -49,16 +118,23 @@ const OCCASION_REASONS = {
     'You celebrate {from}\'s wins like they are your own',
     'A friend like you is a once-in-a-lifetime blessing',
   ],
+  missyou: [
+    'Every quiet evening reminds {from} of your laugh',
+    'Distance only proves how deeply you matter',
+    'You are always the first thought in {from}\'s day',
+    'Counting the moments until we\'re together again',
+    'No matter the miles, you\'re right here in {from}\'s heart',
+  ],
   default: [
-    'Your presence brings warmth wherever you go',
-    'The little things you do mean more than you know',
-    'You are deeply appreciated by {from} every single day',
-    'Your energy makes everything around you feel lighter',
-    'You deserve every bit of joy coming your way',
+    'You are the very first thought on {from}\'s mind',
+    'Your laugh is {from}\'s favorite sound in the world',
+    'Every moment with you feels warm and unforgettable',
+    'You make {from} feel truly seen and deeply loved',
+    'There is nobody else {from} would rather cherish',
   ],
 };
 
-const BALLOON_PALETTE = [
+const CARD_PALETTE = [
   { main: '#ff5c8d', light: '#ff9ebb', dark: '#b82555', border: 'rgba(255, 92, 141, 0.58)', glow: 'rgba(255, 92, 141, 0.18)', pillBg: 'rgba(255, 92, 141, 0.16)', accent: '#ff8fb1', icon: '💘' },
   { main: '#f0b954', light: '#ffe39c', dark: '#a87114', border: 'rgba(240, 185, 84, 0.58)', glow: 'rgba(240, 185, 84, 0.18)', pillBg: 'rgba(240, 185, 84, 0.16)', accent: '#f5cb78', icon: '✨' },
   { main: '#a68eff', light: '#d0c2ff', dark: '#5e44c4', border: 'rgba(166, 142, 255, 0.58)', glow: 'rgba(166, 142, 255, 0.18)', pillBg: 'rgba(166, 142, 255, 0.16)', accent: '#c3b2ff', icon: '🌟' },
@@ -132,16 +208,16 @@ function burstParticles(originEl, emojis = ['✦', '✨', '♥', '✧']) {
   }
 }
 
-// ── Heart / Stardust Rain (Finale) ────────────────────────────────
+// ── Heart / Emoji Rain (Finale) ───────────────────────────────────
 let heartRainInterval = null;
 
 function spawnHeart(emojis = ['✦', '✧', '♥', '✨']) {
   const heart = document.createElement('span');
   heart.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-  const size     = 14 + Math.random() * 20;
+  const size     = 16 + Math.random() * 22;
   const left     = Math.random() * 100;
-  const duration = 2.1 + Math.random() * 2;
-  const wobble   = (Math.random() - 0.5) * 65;
+  const duration = 2.0 + Math.random() * 2;
+  const wobble   = (Math.random() - 0.5) * 70;
   const colors   = ['#f0b954', '#ff5c8d', '#ffe094', '#a68eff', '#fff9ed'];
 
   heart.style.cssText = `
@@ -159,11 +235,11 @@ function spawnHeart(emojis = ['✦', '✧', '♥', '✨']) {
 
 function startHeartRain(emojis) {
   if (heartRainInterval) return;
-  for (let i = 0; i < 18; i++) setTimeout(() => spawnHeart(emojis), Math.random() * 750);
-  heartRainInterval = setInterval(() => spawnHeart(emojis), 220);
+  for (let i = 0; i < 20; i++) setTimeout(() => spawnHeart(emojis), Math.random() * 750);
+  heartRainInterval = setInterval(() => spawnHeart(emojis), 200);
 }
 
-// ── "No" button flee logic ────────────────────────────────────────
+// ── "No" button flee logic (runs inside dedicated Screen 7) ───────
 function initFleeButton() {
   const btn = document.getElementById('maybe-button');
   if (!btn) return;
@@ -173,16 +249,16 @@ function initFleeButton() {
     const cRect = container.getBoundingClientRect();
     const bRect = btn.getBoundingClientRect();
     const halfW = bRect.width / 2, halfH = bRect.height / 2;
-    const pad = 10;
+    const pad = 12;
     const minX = cRect.left + halfW + pad, maxX = cRect.right - halfW - pad;
     const minY = cRect.top + halfH + pad, maxY = cRect.bottom - halfH - pad;
     const bCx = bRect.left + halfW, bCy = bRect.top + halfH;
     const dx = bCx - clientX, dy = bCy - clientY;
     const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-    let nx = bCx + (dx / dist) * 120, ny = bCy + (dy / dist) * 120;
+    let nx = bCx + (dx / dist) * 125, ny = bCy + (dy / dist) * 125;
     if (nx < minX || nx > maxX || ny < minY || ny > maxY) {
       nx = cRect.left + (0.2 + Math.random() * 0.6) * cRect.width;
-      ny = cRect.top + (0.2 + Math.random() * 0.6) * cRect.height;
+      ny = cRect.top + (0.25 + Math.random() * 0.55) * cRect.height;
     }
     nx = Math.min(Math.max(nx, minX), maxX);
     ny = Math.min(Math.max(ny, minY), maxY);
@@ -200,42 +276,45 @@ function bindNextButtons() {
   });
 }
 
-// ── Build Interactive Balloon Pop + Reason Cards ──────────────────
-function initBalloonMinigame(occasion, fromName, theme) {
-  const arena     = document.getElementById('balloon-arena');
+// ── Screen 2 & 3: Occasion-Specific 5-Item Unlock + Reasons Stack ─
+function initInteractiveUnlock(occasion, fromName, theme) {
+  const profile   = getProfile(occasion);
+  const arena     = document.getElementById('interactive-arena');
+  const liveToast = document.getElementById('live-reveal-toast');
   const stack     = document.getElementById('reasons-stack');
   const counterEl = document.getElementById('pop-counter');
-  const nextBtn   = document.getElementById('balloon-next-btn');
+  const nextBtn   = document.getElementById('unlock-next-btn');
+
+  document.getElementById('s2-eyebrow').textContent  = profile.eyebrow;
+  document.getElementById('s2-title').textContent    = profile.title;
+  document.getElementById('s2-subtitle').textContent = profile.subtitle.replace(/\{from\}/g, fromName);
+  document.getElementById('s3-title').textContent    = profile.reasonsTitle.replace(/\{from\}/g, fromName);
+  nextBtn.textContent = profile.nextBtn;
 
   const rawReasons = OCCASION_REASONS[occasion] || OCCASION_REASONS.default;
   const reasons = rawReasons.map(r => r.replace(/\{from\}/g, fromName));
 
-  const storageKey = `ww_popped_${uniqueId}`;
-  let poppedSet = new Set();
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
-    if (Array.isArray(saved)) poppedSet = new Set(saved);
-  } catch (e) {}
-
-  function addReasonCard(idx) {
-    const pal = BALLOON_PALETTE[idx % BALLOON_PALETTE.length];
+  // Populate Screen 3's 5 glassmorphic cards cleanly
+  reasons.forEach((reasonText, idx) => {
+    const pal = CARD_PALETTE[idx % CARD_PALETTE.length];
     const card = document.createElement('div');
     card.className = 'reason-card';
     card.style.setProperty('--r-border', pal.border);
     card.style.setProperty('--r-glow', pal.glow);
     card.style.setProperty('--r-pill-bg', pal.pillBg);
     card.style.setProperty('--r-accent', pal.accent);
+    card.style.animationDelay = `${idx * 0.08}s`;
 
     const content = document.createElement('div');
     content.className = 'reason-content';
 
     const badge = document.createElement('span');
     badge.className = 'reason-badge';
-    badge.textContent = `REASON NO. ${idx + 1} ${pal.icon}`;
+    badge.textContent = `REASON NO. ${idx + 1} ${profile.itemIcon}`;
 
     const text = document.createElement('p');
     text.className = 'reason-text';
-    text.textContent = reasons[idx];
+    text.textContent = reasonText;
 
     const sparkle = document.createElement('span');
     sparkle.className = 'reason-sparkle';
@@ -244,58 +323,85 @@ function initBalloonMinigame(occasion, fromName, theme) {
     content.append(badge, text);
     card.append(content, sparkle);
     stack.appendChild(card);
+  });
+
+  const storageKey = `ww_popped_${uniqueId}`;
+  let poppedSet = new Set();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
+    if (Array.isArray(saved)) poppedSet = new Set(saved);
+  } catch (e) {}
+
+  function showLiveReveal(idx) {
+    liveToast.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'live-reveal-card';
+    box.textContent = `${profile.itemIcon} #${idx + 1}: ${reasons[idx]}`;
+    liveToast.appendChild(box);
   }
 
-  function updatePopProgress() {
+  function updateUnlockProgress() {
     const count = poppedSet.size;
-    counterEl.textContent = `${count} / ${reasons.length} revealed`;
+    counterEl.textContent = `${count} / ${reasons.length} unlocked`;
     if (count >= reasons.length) {
-      arena.classList.add('all-popped');
       nextBtn.hidden = false;
-      counterEl.textContent = 'All 5 reasons unlocked ✨';
+      counterEl.textContent = 'All 5 unlocked ✨';
     }
   }
 
-  // Render already popped cards in order
-  [...poppedSet].sort((a, b) => a - b).forEach(idx => addReasonCard(idx));
-
-  // Render remaining balloons
+  // Render remaining interactive items based on occasion shape
   reasons.forEach((_, idx) => {
     if (poppedSet.has(idx)) return;
-    const pal = BALLOON_PALETTE[idx % BALLOON_PALETTE.length];
+    const pal = CARD_PALETTE[idx % CARD_PALETTE.length];
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'balloon-btn';
-    btn.setAttribute('aria-label', `Pop balloon ${idx + 1}`);
+    btn.className = 'unlock-item';
+    btn.setAttribute('aria-label', `Unlock ${idx + 1}`);
     btn.style.setProperty('--fdur', `${2.6 + (idx % 3) * 0.45}s`);
     btn.style.setProperty('--fdelay', `${idx * 0.22}s`);
 
-    const orb = document.createElement('div');
-    orb.className = 'balloon-orb';
-    orb.style.setProperty('--b-main', pal.main);
-    orb.style.setProperty('--b-light', pal.light);
-    orb.style.setProperty('--b-dark', pal.dark);
+    const shapeEl = document.createElement('div');
+    shapeEl.style.setProperty('--b-main', pal.main);
+    shapeEl.style.setProperty('--b-light', pal.light);
+    shapeEl.style.setProperty('--b-dark', pal.dark);
 
-    const str = document.createElement('div');
-    str.className = 'balloon-string';
+    if (profile.shape === 'balloon') {
+      shapeEl.className = 'shape-balloon';
+      const str = document.createElement('div');
+      str.className = 'item-string';
+      btn.append(shapeEl, str);
+    } else if (profile.shape === 'heart') {
+      shapeEl.className = 'shape-heart';
+      shapeEl.textContent = profile.itemIcon;
+      btn.appendChild(shapeEl);
+    } else if (profile.shape === 'lantern') {
+      shapeEl.className = 'shape-lantern';
+      btn.appendChild(shapeEl);
+    } else {
+      shapeEl.className = 'shape-orb';
+      shapeEl.textContent = profile.itemIcon;
+      btn.appendChild(shapeEl);
+    }
 
-    btn.append(orb, str);
     btn.addEventListener('click', () => {
       if (poppedSet.has(idx)) return;
       poppedSet.add(idx);
       try { sessionStorage.setItem(storageKey, JSON.stringify([...poppedSet])); } catch (e) {}
-      burstParticles(btn, theme.hearts || ['✦', '✨', pal.icon]);
+      burstParticles(btn, theme.hearts || ['✦', '✨', profile.itemIcon]);
       btn.classList.add('popping');
       setTimeout(() => {
         btn.remove();
-        addReasonCard(idx);
-        updatePopProgress();
+        showLiveReveal(idx);
+        updateUnlockProgress();
       }, 220);
     });
     arena.appendChild(btn);
   });
 
-  updatePopProgress();
+  if (poppedSet.size > 0 && poppedSet.size < reasons.length) {
+    showLiveReveal([...poppedSet].pop());
+  }
+  updateUnlockProgress();
 }
 
 // ── Build the page from API data ──────────────────────────────────
@@ -309,15 +415,15 @@ async function buildSurprise(data) {
     document.documentElement.style.setProperty('--accent-glow', `${theme.accent}44`);
   }
 
-  // ── SCREEN 0: Interactive Ritual Intro ────────────────────────
+  // ── SCREEN 0: Occasion Ritual Intro ───────────────────────────
   const candleWrap = document.getElementById('candle-wrap');
   const emblemWrap = document.getElementById('emblem-wrap');
   const flame      = document.getElementById('candle-flame');
 
   document.getElementById('s0-eyebrow').textContent  = `${(theme.label || 'SPECIAL').toUpperCase()} KEEPSAKE`;
-  document.getElementById('s0-title').textContent    = isBirthday ? `First things first 🎂` : `Hey, ${toName} ✦`;
+  document.getElementById('s0-title').textContent    = isBirthday ? 'First things first 🎂' : `Hey, ${toName} ✦`;
   document.getElementById('s0-subtitle').textContent = isBirthday
-    ? `Make a silent wish, ${toName}, and tap the flame...`
+    ? `Make a silent wish, ${toName}, and blow out the candle...`
     : `${fromName} crafted something deeply special for you...`;
 
   if (isBirthday) {
@@ -351,15 +457,10 @@ async function buildSurprise(data) {
     : `${theme.label}, ${toName}`;
   document.getElementById('s1-subtitle').textContent = `${fromName} sealed a private experience just for you.`;
 
-  // ── SCREEN 2: Balloon Pop + Glassmorphic Reason Cards ─────────
-  document.getElementById('s2-title').textContent = isBirthday
-    ? 'Pop the balloons 🎈'
-    : 'Pop the keepsakes ✨';
-  document.getElementById('s2-subtitle').textContent =
-    `5 balloons. Each one holds a reason ${fromName} cherishes you. Pop them all!`;
-  initBalloonMinigame(occasion, fromName, theme);
+  // ── SCREEN 2 & 3: Interactive Unlock + Reasons Stack ──────────
+  initInteractiveUnlock(occasion, fromName, theme);
 
-  // ── SCREEN 3: Memories (if images exist) ──────────────────────
+  // ── SCREEN 4: Memories (if images exist) ──────────────────────
   if (images && images.length > 0) {
     const activeImg  = document.getElementById('memory-active-img');
     const counterEl  = document.getElementById('memory-counter');
@@ -435,10 +536,10 @@ async function buildSurprise(data) {
 
     setPhoto(0);
     startAutoPlay();
-    document.getElementById('screen-3').removeAttribute('hidden');
+    document.getElementById('screen-4').removeAttribute('hidden');
   }
 
-  // ── SCREEN 4: 3D Golden Envelope Reveal ───────────────────────
+  // ── SCREEN 5: 3D Golden Envelope Reveal ───────────────────────
   document.getElementById('env-title').textContent        = `One last thing, ${toName}...`;
   document.getElementById('env-preview-icon').textContent = theme.emoji || '✦';
   document.getElementById('env-preview-to').textContent   = `Dear ${toName},`;
@@ -456,7 +557,7 @@ async function buildSurprise(data) {
   envStage.addEventListener('click', openEnvelope);
   envStage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openEnvelope(); });
 
-  // ── SCREEN 5: Ruled Ivory Parchment Letter + Finale ───────────
+  // ── SCREEN 6: Dedicated Ruled Ivory Parchment Letter ──────────
   document.getElementById('letter-heart').textContent   = theme.emoji || '✦';
   document.getElementById('letter-dear').textContent    = `Dear ${toName},`;
   document.getElementById('letter-signoff').textContent = `— With love, ${fromName}`;
@@ -470,6 +571,7 @@ async function buildSurprise(data) {
     letterBody.appendChild(p);
   });
 
+  // ── SCREEN 7: Dedicated Interactive Finale ────────────────────
   const finalCfg = theme.final || {
     title:    `You are loved, ${toName} ♡`,
     yesText:  'I felt it ✦',
@@ -479,7 +581,10 @@ async function buildSurprise(data) {
   };
   const formatText = (str) => str.replace(/\{from\}/g, fromName).replace(/\{to\}/g, toName);
 
-  document.getElementById('final-title').textContent = formatText(finalCfg.title);
+  document.getElementById('final-art').textContent       = theme.emoji || '✦';
+  document.getElementById('final-title').textContent     = formatText(finalCfg.title);
+  document.getElementById('final-from-line').textContent = `— ${fromName}`;
+
   const yesBtn = document.getElementById('yes-button');
   const noBtn  = document.getElementById('maybe-button');
   yesBtn.textContent = formatText(finalCfg.yesText);
@@ -500,11 +605,9 @@ async function buildSurprise(data) {
   initFleeButton();
   bindNextButtons();
 
-  // Restore last screen position after refresh
   const saved = parseInt(sessionStorage.getItem('ww_screen_' + uniqueId) || '0', 10);
   showScreen(isNaN(saved) ? 0 : saved);
 
-  // Fade out loading screen
   const loadEl = document.getElementById('loading-screen');
   loadEl.classList.add('fade-out');
   setTimeout(() => {
