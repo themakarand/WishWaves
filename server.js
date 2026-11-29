@@ -63,7 +63,17 @@ const Surprise = mongoose.model('Surprise', SurpriseSchema);
 const RAZORPAY_KEY_ID     = (process.env.RAZORPAY_KEY_ID || '').trim();
 const RAZORPAY_KEY_SECRET = (process.env.RAZORPAY_KEY_SECRET || '').trim();
 const PRICE_INR           = Math.max(1, parseInt(process.env.PRICE_INR || '49', 10) || 49);
-const ADMIN_PROMO_CODE    = (process.env.ADMIN_PROMO_CODE || '').trim();
+const ADMIN_PROMO_CODES   = new Set(
+  (process.env.ADMIN_PROMO_CODE || '')
+    .split(',')
+    .map(c => c.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+function isValidPromo(code) {
+  const clean = String(code || '').trim().toLowerCase();
+  return Boolean(clean && ADMIN_PROMO_CODES.has(clean));
+}
 
 const paymentEnabled = Boolean(
   RAZORPAY_KEY_ID &&
@@ -477,17 +487,13 @@ app.get('/api/payment/config', (_req, res) => {
     enabled:  paymentEnabled,
     keyId:    paymentEnabled ? RAZORPAY_KEY_ID : '',
     priceInr: PRICE_INR,
-    hasPromo: Boolean(ADMIN_PROMO_CODE),
+    hasPromo: ADMIN_PROMO_CODES.size > 0,
   });
 });
 
 // Verify admin/owner promo code
 app.post('/api/payment/verify-promo', (req, res) => {
-  const code = String(req.body?.promoCode || '').trim();
-  if (!ADMIN_PROMO_CODE || !code) {
-    return res.status(400).json({ valid: false, error: 'Invalid promo code' });
-  }
-  if (code.toLowerCase() === ADMIN_PROMO_CODE.toLowerCase()) {
+  if (isValidPromo(req.body?.promoCode)) {
     return res.json({ valid: true, message: 'Promo code applied! ₹0 (Free) ✦' });
   }
   return res.status(400).json({ valid: false, error: 'Invalid promo code' });
@@ -556,14 +562,7 @@ app.post('/api/create', createRateLimiter, (req, res) => {
       let paymentStatus = 'free';
       let paymentId     = '';
       if (paymentEnabled) {
-        const enteredPromo = String(promoCode || '').trim();
-        const isPromoValid = Boolean(
-          ADMIN_PROMO_CODE &&
-          enteredPromo &&
-          enteredPromo.toLowerCase() === ADMIN_PROMO_CODE.toLowerCase()
-        );
-
-        if (isPromoValid) {
+        if (isValidPromo(promoCode)) {
           paymentStatus = 'promo';
         } else {
           if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
