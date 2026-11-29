@@ -248,21 +248,40 @@ function initFleeButton() {
     const container = btn.closest('.screen');
     const cRect = container.getBoundingClientRect();
     const bRect = btn.getBoundingClientRect();
-    const halfW = bRect.width / 2, halfH = bRect.height / 2;
-    const pad = 12;
-    const minX = cRect.left + halfW + pad, maxX = cRect.right - halfW - pad;
-    const minY = cRect.top + halfH + pad, maxY = cRect.bottom - halfH - pad;
-    const bCx = bRect.left + halfW, bCy = bRect.top + halfH;
-    const dx = bCx - clientX, dy = bCy - clientY;
+
+    // Local coordinates inside .final-screen (position: relative)
+    const pad  = 14;
+    const minX = pad;
+    const maxX = Math.max(pad, cRect.width - bRect.width - pad);
+    const minY = 64; // stay clear of top-bar
+    const maxY = Math.max(minY, cRect.height - bRect.height - pad);
+
+    const bLocalCx = (bRect.left - cRect.left) + bRect.width / 2;
+    const bLocalCy = (bRect.top - cRect.top) + bRect.height / 2;
+    const pLocalX  = clientX - cRect.left;
+    const pLocalY  = clientY - cRect.top;
+
+    const dx = bLocalCx - pLocalX;
+    const dy = bLocalCy - pLocalY;
     const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-    let nx = bCx + (dx / dist) * 125, ny = bCy + (dy / dist) * 125;
+
+    let nx = bLocalCx + (dx / dist) * 115 - bRect.width / 2;
+    let ny = bLocalCy + (dy / dist) * 115 - bRect.height / 2;
+
     if (nx < minX || nx > maxX || ny < minY || ny > maxY) {
-      nx = cRect.left + (0.2 + Math.random() * 0.6) * cRect.width;
-      ny = cRect.top + (0.25 + Math.random() * 0.55) * cRect.height;
+      nx = minX + Math.random() * (maxX - minX);
+      ny = minY + Math.random() * (maxY - minY);
     }
+
     nx = Math.min(Math.max(nx, minX), maxX);
     ny = Math.min(Math.max(ny, minY), maxY);
-    btn.style.cssText = `position:fixed;left:${nx - halfW}px;top:${ny - halfH}px;margin:0;z-index:50;transition:left .12s ease,top .12s ease`;
+
+    btn.style.position   = 'absolute';
+    btn.style.left       = `${Math.round(nx)}px`;
+    btn.style.top        = `${Math.round(ny)}px`;
+    btn.style.margin     = '0';
+    btn.style.zIndex     = '50';
+    btn.style.transition = 'left 0.14s ease, top 0.14s ease';
   }
 
   btn.addEventListener('mousemove', e => flee(e.clientX, e.clientY));
