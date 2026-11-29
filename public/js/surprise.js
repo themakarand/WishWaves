@@ -1,18 +1,94 @@
 /* ══════════════════════════════════════════════════════════════════
-   surprise.js  —  WishWave recipient experience
-   Loaded on /s/:id  — fetches data and builds the story dynamically
+   surprise.js — WishWave Cosmic Luxury Interactive Keepsake
+   Loaded on /s/:id — dynamic per occasion
 ══════════════════════════════════════════════════════════════════ */
 
-// ── Grab the unique ID from URL ───────────────────────────────────
 const uniqueId = location.pathname.split('/').pop();
+
+// ── Occasion-tailored 5 reasons & ritual copy ─────────────────────
+const OCCASION_REASONS = {
+  birthday: [
+    'Your smile lights up every single room you walk into',
+    'You turn ordinary days into unforgettable memories',
+    'Your kindness & warmth inspire everyone around you',
+    'Life is genuinely brighter just because you are in it',
+    'This new year of your life is going to be your best yet',
+  ],
+  apology: [
+    'You mean far too much to {from} to ever let pride win',
+    'Your peace and happiness matter more than anything',
+    'Every moment without your smile feels incomplete',
+    '{from} truly values your heart and your patience',
+    'Our bond is worth fixing, cherishing, and protecting',
+  ],
+  anniversary: [
+    'Every year with you feels like a favorite chapter',
+    'You are {from}\'s safest place and greatest adventure',
+    'Even the smallest moments with you feel magical',
+    'You\'ve made every high sweeter and every low lighter',
+    'Here is to forever — and a thousand more memories',
+  ],
+  engagement: [
+    'Two hearts choosing each other for a lifetime',
+    'Your love story is everyone\'s favorite fairytale',
+    'Every smile between you two glows with pure magic',
+    'Together you make the most radiant team',
+    'Forever begins right here, hand in hand',
+  ],
+  valentines: [
+    'You are the very first thought on {from}\'s mind',
+    'Your laugh is {from}\'s favorite sound in the world',
+    'With you, every day feels like Valentine\'s Day',
+    'You make {from} feel truly seen and deeply loved',
+    'There is nobody else {from} would rather do life with',
+  ],
+  friendshipday: [
+    'You show up even when no one else knows what to say',
+    'With you, even silence feels warm and effortless',
+    'Half of {from}\'s best memories start with you',
+    'You celebrate {from}\'s wins like they are your own',
+    'A friend like you is a once-in-a-lifetime blessing',
+  ],
+  default: [
+    'Your presence brings warmth wherever you go',
+    'The little things you do mean more than you know',
+    'You are deeply appreciated by {from} every single day',
+    'Your energy makes everything around you feel lighter',
+    'You deserve every bit of joy coming your way',
+  ],
+};
+
+const BALLOON_PALETTE = [
+  { main: '#ff5c8d', light: '#ff9ebb', dark: '#b82555', border: 'rgba(255, 92, 141, 0.58)', glow: 'rgba(255, 92, 141, 0.18)', pillBg: 'rgba(255, 92, 141, 0.16)', accent: '#ff8fb1', icon: '💘' },
+  { main: '#f0b954', light: '#ffe39c', dark: '#a87114', border: 'rgba(240, 185, 84, 0.58)', glow: 'rgba(240, 185, 84, 0.18)', pillBg: 'rgba(240, 185, 84, 0.16)', accent: '#f5cb78', icon: '✨' },
+  { main: '#a68eff', light: '#d0c2ff', dark: '#5e44c4', border: 'rgba(166, 142, 255, 0.58)', glow: 'rgba(166, 142, 255, 0.18)', pillBg: 'rgba(166, 142, 255, 0.16)', accent: '#c3b2ff', icon: '🌟' },
+  { main: '#4cd9b8', light: '#9ff2de', dark: '#1c8f74', border: 'rgba(76, 217, 184, 0.55)', glow: 'rgba(76, 217, 184, 0.16)', pillBg: 'rgba(76, 217, 184, 0.16)', accent: '#7ce8cf', icon: '💫' },
+  { main: '#f27b58', light: '#ffb8a1', dark: '#b34222', border: 'rgba(242, 123, 88, 0.58)', glow: 'rgba(242, 123, 88, 0.18)', pillBg: 'rgba(242, 123, 88, 0.16)', accent: '#ffa085', icon: '🥂' },
+];
+
+// ── Twinkling Stars Background ────────────────────────────────────
+function initCosmosStars() {
+  const container = document.getElementById('cosmos-stars');
+  if (!container) return;
+  for (let i = 0; i < 55; i++) {
+    const star = document.createElement('span');
+    star.className = 'cosmos-star';
+    const size = 1.5 + Math.random() * 2.5;
+    star.style.width  = `${size}px`;
+    star.style.height = `${size}px`;
+    star.style.left   = `${Math.random() * 100}%`;
+    star.style.top    = `${Math.random() * 100}%`;
+    star.style.setProperty('--dur', `${2.2 + Math.random() * 3.5}s`);
+    star.style.setProperty('--delay', `${Math.random() * 3}s`);
+    container.appendChild(star);
+  }
+}
 
 // ── Screen management ─────────────────────────────────────────────
 let currentScreen = 0;
-let totalScreens  = 0;
 
 function getScreens() {
-  return [...document.querySelectorAll('.screen:not([hidden])')]
-    .filter(s => !s.hasAttribute('hidden') || s.style.display !== 'none');
+  return [...document.querySelectorAll('.screen:not([hidden])')];
 }
 
 function showScreen(index) {
@@ -22,53 +98,60 @@ function showScreen(index) {
   document.getElementById('progress').textContent = `${currentScreen + 1} / ${screens.length}`;
   const backBtn = document.getElementById('nav-back');
   if (backBtn) backBtn.hidden = currentScreen === 0;
-  // Save current screen so refresh restores position
-  try { sessionStorage.setItem('ww_screen_' + uniqueId, currentScreen); } catch(e) {}
+  try { sessionStorage.setItem('ww_screen_' + uniqueId, currentScreen); } catch (e) {}
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ── Bind next buttons (re-called after DOM updates) ───────────────
-function bindNextButtons() {
-  document.querySelectorAll('.next').forEach(btn => {
-    btn.replaceWith(btn.cloneNode(true)); // remove old listeners
-  });
-  document.querySelectorAll('.next').forEach(btn => {
-    btn.addEventListener('click', () => showScreen(currentScreen + 1));
-  });
+// ── Sparkle / Confetti Burst ──────────────────────────────────────
+function burstParticles(originEl, emojis = ['✦', '✨', '♥', '✧']) {
+  const rect = originEl ? originEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const colors = ['#f0b954', '#ff5c8d', '#a68eff', '#4cd9b8', '#fff7e6'];
 
-  // Tap-anywhere on screens 0-2
-  [0, 1, 2].forEach(i => {
-    const screens = getScreens();
-    if (!screens[i]) return;
-    screens[i].addEventListener('click', e => {
-      if (e.target.closest('button')) return;
-      showScreen(i + 1);
-    });
-  });
+  for (let i = 0; i < 16; i++) {
+    const p = document.createElement('span');
+    p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    const angle = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.4;
+    const dist  = 45 + Math.random() * 85;
+    const tx    = Math.cos(angle) * dist;
+    const ty    = Math.sin(angle) * dist;
+
+    p.style.cssText = `
+      position:fixed; left:${cx}px; top:${cy}px; pointer-events:none; z-index:1500;
+      font-size:${12 + Math.random() * 12}px; color:${colors[i % colors.length]};
+      transform:translate(-50%,-50%); opacity:1;
+      transition: transform 0.7s cubic-bezier(0.22,1,0.36,1), opacity 0.7s ease;
+    `;
+    document.body.appendChild(p);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      p.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0.6) rotate(${Math.random() * 180}deg)`;
+      p.style.opacity   = '0';
+    }));
+    setTimeout(() => p.remove(), 750);
+  }
 }
 
-// ── Heart rain ────────────────────────────────────────────────────
+// ── Heart / Stardust Rain (Finale) ────────────────────────────────
 let heartRainInterval = null;
 
-function spawnHeart(emojis = ['✦','✧','♥','✨']) {
+function spawnHeart(emojis = ['✦', '✧', '♥', '✨']) {
   const heart = document.createElement('span');
   heart.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-
-  const size     = 14 + Math.random() * 22;
+  const size     = 14 + Math.random() * 20;
   const left     = Math.random() * 100;
-  const duration = 2.0 + Math.random() * 2;
-  const wobble   = (Math.random() - 0.5) * 60;
-  const colors   = ['#f3d98b','#d4af37','#f7f3eb','#e5989b','#e0a96d'];
-  const color    = colors[Math.floor(Math.random() * colors.length)];
+  const duration = 2.1 + Math.random() * 2;
+  const wobble   = (Math.random() - 0.5) * 65;
+  const colors   = ['#f0b954', '#ff5c8d', '#ffe094', '#a68eff', '#fff9ed'];
 
   heart.style.cssText = `
-    position:fixed; left:${left}vw; top:-36px; color:${color};
+    position:fixed; left:${left}vw; top:-36px; color:${colors[Math.floor(Math.random() * colors.length)]};
     font-size:${size}px; pointer-events:none; z-index:999; opacity:1;
     transition: transform ${duration}s linear, opacity ${duration}s ease-in;
   `;
   document.body.appendChild(heart);
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    heart.style.transform = `translateY(${window.innerHeight + 60}px) translateX(${wobble}px) rotate(${Math.random()*360}deg)`;
+    heart.style.transform = `translateY(${window.innerHeight + 60}px) translateX(${wobble}px) rotate(${Math.random() * 360}deg)`;
     heart.style.opacity   = '0';
   }));
   setTimeout(() => heart.remove(), (duration + 0.4) * 1000);
@@ -76,7 +159,7 @@ function spawnHeart(emojis = ['✦','✧','♥','✨']) {
 
 function startHeartRain(emojis) {
   if (heartRainInterval) return;
-  for (let i = 0; i < 18; i++) setTimeout(() => spawnHeart(emojis), Math.random() * 800);
+  for (let i = 0; i < 18; i++) setTimeout(() => spawnHeart(emojis), Math.random() * 750);
   heartRainInterval = setInterval(() => spawnHeart(emojis), 220);
 }
 
@@ -90,82 +173,193 @@ function initFleeButton() {
     const cRect = container.getBoundingClientRect();
     const bRect = btn.getBoundingClientRect();
     const halfW = bRect.width / 2, halfH = bRect.height / 2;
-    const pad = 8;
-    const minX = cRect.left + halfW + pad, maxX = cRect.right  - halfW - pad;
-    const minY = cRect.top  + halfH + pad, maxY = cRect.bottom - halfH - pad;
+    const pad = 10;
+    const minX = cRect.left + halfW + pad, maxX = cRect.right - halfW - pad;
+    const minY = cRect.top + halfH + pad, maxY = cRect.bottom - halfH - pad;
     const bCx = bRect.left + halfW, bCy = bRect.top + halfH;
     const dx = bCx - clientX, dy = bCy - clientY;
-    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
-    const step = 130;
-    let nx = bCx + (dx/dist)*step, ny = bCy + (dy/dist)*step;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    let nx = bCx + (dx / dist) * 120, ny = bCy + (dy / dist) * 120;
     if (nx < minX || nx > maxX || ny < minY || ny > maxY) {
-      const rx = (clientX - cRect.left) / cRect.width;
-      const ry = (clientY - cRect.top)  / cRect.height;
-      nx = cRect.left + (rx < 0.5 ? 0.60 + Math.random()*0.25 : 0.15 + Math.random()*0.25) * cRect.width;
-      ny = cRect.top  + (ry < 0.5 ? 0.60 + Math.random()*0.25 : 0.15 + Math.random()*0.25) * cRect.height;
+      nx = cRect.left + (0.2 + Math.random() * 0.6) * cRect.width;
+      ny = cRect.top + (0.2 + Math.random() * 0.6) * cRect.height;
     }
     nx = Math.min(Math.max(nx, minX), maxX);
     ny = Math.min(Math.max(ny, minY), maxY);
-    btn.style.cssText = `position:absolute;left:${nx-cRect.left-halfW}px;top:${ny-cRect.top-halfH}px;margin:0;transition:left .12s ease,top .12s ease`;
+    btn.style.cssText = `position:fixed;left:${nx - halfW}px;top:${ny - halfH}px;margin:0;z-index:50;transition:left .12s ease,top .12s ease`;
   }
 
   btn.addEventListener('mousemove', e => flee(e.clientX, e.clientY));
   btn.addEventListener('touchstart', e => { e.preventDefault(); flee(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
-  btn.addEventListener('touchmove',  e => { e.preventDefault(); flee(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+}
+
+// ── Bind Next Buttons ─────────────────────────────────────────────
+function bindNextButtons() {
+  document.querySelectorAll('.next').forEach(btn => {
+    btn.addEventListener('click', () => showScreen(currentScreen + 1));
+  });
+}
+
+// ── Build Interactive Balloon Pop + Reason Cards ──────────────────
+function initBalloonMinigame(occasion, fromName, theme) {
+  const arena     = document.getElementById('balloon-arena');
+  const stack     = document.getElementById('reasons-stack');
+  const counterEl = document.getElementById('pop-counter');
+  const nextBtn   = document.getElementById('balloon-next-btn');
+
+  const rawReasons = OCCASION_REASONS[occasion] || OCCASION_REASONS.default;
+  const reasons = rawReasons.map(r => r.replace(/\{from\}/g, fromName));
+
+  const storageKey = `ww_popped_${uniqueId}`;
+  let poppedSet = new Set();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
+    if (Array.isArray(saved)) poppedSet = new Set(saved);
+  } catch (e) {}
+
+  function addReasonCard(idx) {
+    const pal = BALLOON_PALETTE[idx % BALLOON_PALETTE.length];
+    const card = document.createElement('div');
+    card.className = 'reason-card';
+    card.style.setProperty('--r-border', pal.border);
+    card.style.setProperty('--r-glow', pal.glow);
+    card.style.setProperty('--r-pill-bg', pal.pillBg);
+    card.style.setProperty('--r-accent', pal.accent);
+
+    const content = document.createElement('div');
+    content.className = 'reason-content';
+
+    const badge = document.createElement('span');
+    badge.className = 'reason-badge';
+    badge.textContent = `REASON NO. ${idx + 1} ${pal.icon}`;
+
+    const text = document.createElement('p');
+    text.className = 'reason-text';
+    text.textContent = reasons[idx];
+
+    const sparkle = document.createElement('span');
+    sparkle.className = 'reason-sparkle';
+    sparkle.textContent = pal.icon;
+
+    content.append(badge, text);
+    card.append(content, sparkle);
+    stack.appendChild(card);
+  }
+
+  function updatePopProgress() {
+    const count = poppedSet.size;
+    counterEl.textContent = `${count} / ${reasons.length} revealed`;
+    if (count >= reasons.length) {
+      arena.classList.add('all-popped');
+      nextBtn.hidden = false;
+      counterEl.textContent = 'All 5 reasons unlocked ✨';
+    }
+  }
+
+  // Render already popped cards in order
+  [...poppedSet].sort((a, b) => a - b).forEach(idx => addReasonCard(idx));
+
+  // Render remaining balloons
+  reasons.forEach((_, idx) => {
+    if (poppedSet.has(idx)) return;
+    const pal = BALLOON_PALETTE[idx % BALLOON_PALETTE.length];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'balloon-btn';
+    btn.setAttribute('aria-label', `Pop balloon ${idx + 1}`);
+    btn.style.setProperty('--fdur', `${2.6 + (idx % 3) * 0.45}s`);
+    btn.style.setProperty('--fdelay', `${idx * 0.22}s`);
+
+    const orb = document.createElement('div');
+    orb.className = 'balloon-orb';
+    orb.style.setProperty('--b-main', pal.main);
+    orb.style.setProperty('--b-light', pal.light);
+    orb.style.setProperty('--b-dark', pal.dark);
+
+    const str = document.createElement('div');
+    str.className = 'balloon-string';
+
+    btn.append(orb, str);
+    btn.addEventListener('click', () => {
+      if (poppedSet.has(idx)) return;
+      poppedSet.add(idx);
+      try { sessionStorage.setItem(storageKey, JSON.stringify([...poppedSet])); } catch (e) {}
+      burstParticles(btn, theme.hearts || ['✦', '✨', pal.icon]);
+      btn.classList.add('popping');
+      setTimeout(() => {
+        btn.remove();
+        addReasonCard(idx);
+        updatePopProgress();
+      }, 220);
+    });
+    arena.appendChild(btn);
+  });
+
+  updatePopProgress();
 }
 
 // ── Build the page from API data ──────────────────────────────────
 async function buildSurprise(data) {
   const { occasion, fromName, toName, message, images, theme } = data;
+  const isBirthday = occasion === 'birthday';
 
-  // Apply theme background
-  document.body.style.background = theme.gradient;
-  document.querySelector('.loading-screen').style.background = theme.gradient;
-
-  // ── SCREEN 0: Intro ──────────────────────────────────────────
-  document.getElementById('s0-title').textContent    = `Hey, ${toName}! ♡`;
-  const s0Sub = document.getElementById('s0-subtitle');
-  s0Sub.textContent = '';
-  s0Sub.append(document.createTextNode(`${fromName} has something`), document.createElement('br'), document.createTextNode('special for you...'));
-  document.getElementById('s0-art').textContent      = theme.emoji;
-  document.getElementById('s0-hearts').textContent   = (theme.hearts || ['♡','✦','✧']).join('　');
-  document.title = `${fromName} → ${toName} 💝`;
-
-  // Update loading emoji
-  document.getElementById('loading-emoji').textContent = theme.emoji;
-
-  // ── SCREEN 1: From ───────────────────────────────────────────
-  document.getElementById('from-badge').textContent  = fromName;
-  const s1Title = document.getElementById('s1-title');
-  s1Title.textContent = '';
-  s1Title.append(document.createTextNode(fromName), document.createElement('br'), document.createTextNode('sent you this ♡'));
-
-  // ── SCREEN 2: Occasion ───────────────────────────────────────
-  document.getElementById('s2-art').textContent      = theme.emoji;
-  document.getElementById('s2-title').textContent    = theme.label;
-  document.getElementById('s2-subtitle').textContent = `A special message just for you, ${toName} ♡`;
-  document.getElementById('s2-hearts').textContent   = (theme.hearts || ['✧','♡','✦']).join('　');
-
-  // ── SCREEN 3: Letter ─────────────────────────────────────────
-  document.getElementById('letter-dear').textContent  = `Dear ${toName},`;
-  const signoffEl = document.getElementById('letter-signoff');
-  signoffEl.textContent = '';
-  signoffEl.append(document.createTextNode('With love,'), document.createElement('br'), document.createTextNode(`${fromName} ♡`));
-
-  // Split message into paragraphs
-  const letterBody = document.getElementById('letter-body');
-  message.split('\n').filter(Boolean).forEach(para => {
-    const p = document.createElement('p');
-    p.textContent = para;
-    letterBody.appendChild(p);
-  });
-  if (!letterBody.children.length) {
-    const p = document.createElement('p');
-    p.textContent = message;
-    letterBody.appendChild(p);
+  document.title = `${fromName} → ${toName} ✦`;
+  document.getElementById('loading-emoji').textContent = theme.emoji || '✦';
+  if (theme.accent) {
+    document.documentElement.style.setProperty('--accent-glow', `${theme.accent}44`);
   }
 
-  // ── SCREEN 4: Memories (Interactive Polaroid Carousel) ────────
+  // ── SCREEN 0: Interactive Ritual Intro ────────────────────────
+  const candleWrap = document.getElementById('candle-wrap');
+  const emblemWrap = document.getElementById('emblem-wrap');
+  const flame      = document.getElementById('candle-flame');
+
+  document.getElementById('s0-eyebrow').textContent  = `${(theme.label || 'SPECIAL').toUpperCase()} KEEPSAKE`;
+  document.getElementById('s0-title').textContent    = isBirthday ? `First things first 🎂` : `Hey, ${toName} ✦`;
+  document.getElementById('s0-subtitle').textContent = isBirthday
+    ? `Make a silent wish, ${toName}, and tap the flame...`
+    : `${fromName} crafted something deeply special for you...`;
+
+  if (isBirthday) {
+    candleWrap.hidden = false;
+    emblemWrap.hidden = true;
+    document.getElementById('s0-hint').textContent = 'Tap the flame to make a wish ✨';
+  } else {
+    candleWrap.hidden = true;
+    emblemWrap.hidden = false;
+    document.getElementById('s0-art').textContent  = theme.emoji || '✦';
+    document.getElementById('s0-hint').textContent = `Tap to awaken your keepsake ${theme.emoji || '✨'}`;
+  }
+
+  const ritualStage = document.getElementById('ritual-stage');
+  let ritualDone = false;
+  function triggerRitual() {
+    if (ritualDone) return;
+    ritualDone = true;
+    if (isBirthday && flame) flame.classList.add('blown');
+    burstParticles(ritualStage, theme.hearts || ['✦', '✨', '♥']);
+    setTimeout(() => showScreen(1), 520);
+  }
+  ritualStage.addEventListener('click', triggerRitual);
+  ritualStage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') triggerRitual(); });
+
+  // ── SCREEN 1: From + Occasion ─────────────────────────────────
+  document.getElementById('from-badge').textContent  = `From ${fromName}`;
+  document.getElementById('s1-art').textContent      = theme.emoji || '✦';
+  document.getElementById('s1-title').textContent    = isBirthday
+    ? `Happy Birthday, ${toName}!`
+    : `${theme.label}, ${toName}`;
+  document.getElementById('s1-subtitle').textContent = `${fromName} sealed a private experience just for you.`;
+
+  // ── SCREEN 2: Balloon Pop + Glassmorphic Reason Cards ─────────
+  document.getElementById('s2-title').textContent = isBirthday
+    ? 'Pop the balloons 🎈'
+    : 'Pop the keepsakes ✨';
+  document.getElementById('s2-subtitle').textContent =
+    `5 balloons. Each one holds a reason ${fromName} cherishes you. Pop them all!`;
+  initBalloonMinigame(occasion, fromName, theme);
+
+  // ── SCREEN 3: Memories (if images exist) ──────────────────────
   if (images && images.length > 0) {
     const activeImg  = document.getElementById('memory-active-img');
     const counterEl  = document.getElementById('memory-counter');
@@ -174,10 +368,10 @@ async function buildSurprise(data) {
     const nextBtn    = document.getElementById('memory-next');
     const frameEl    = document.getElementById('memory-frame');
 
-    const lightbox     = document.getElementById('lightbox');
-    const lightboxImg  = document.getElementById('lightbox-img');
-    const lbPrev       = document.getElementById('lightbox-prev');
-    const lbNext       = document.getElementById('lightbox-next');
+    const lightbox    = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lbPrev      = document.getElementById('lightbox-prev');
+    const lbNext      = document.getElementById('lightbox-next');
 
     let activeIdx = 0;
     let autoTimer = null;
@@ -185,22 +379,15 @@ async function buildSurprise(data) {
     function setPhoto(idx) {
       activeIdx = (idx + images.length) % images.length;
       const url = images[activeIdx].url;
-
-      // Re-trigger smooth fade animation
       activeImg.style.animation = 'none';
       void activeImg.offsetWidth;
       activeImg.style.animation = '';
       activeImg.src = url;
       activeImg.alt = `Memory ${activeIdx + 1}`;
-
       if (!lightbox.hidden) lightboxImg.src = url;
-
       const pad = (n) => String(n).padStart(2, '0');
       counterEl.textContent = `${pad(activeIdx + 1)} / ${pad(images.length)}`;
-
-      [...thumbsEl.children].forEach((t, i) => {
-        t.classList.toggle('active', i === activeIdx);
-      });
+      [...thumbsEl.children].forEach((t, i) => t.classList.toggle('active', i === activeIdx));
     }
 
     function startAutoPlay() {
@@ -210,11 +397,7 @@ async function buildSurprise(data) {
     }
 
     if (images.length <= 1) {
-      prevBtn.hidden = true;
-      nextBtn.hidden = true;
-      lbPrev.hidden  = true;
-      lbNext.hidden  = true;
-      thumbsEl.hidden = true;
+      prevBtn.hidden = nextBtn.hidden = lbPrev.hidden = lbNext.hidden = thumbsEl.hidden = true;
     } else {
       images.forEach((img, i) => {
         const thumb = document.createElement('button');
@@ -225,27 +408,20 @@ async function buildSurprise(data) {
         tImg.alt = `Thumbnail ${i + 1}`;
         tImg.loading = 'lazy';
         thumb.appendChild(tImg);
-        thumb.addEventListener('click', () => {
-          setPhoto(i);
-          startAutoPlay();
-        });
+        thumb.addEventListener('click', () => { setPhoto(i); startAutoPlay(); });
         thumbsEl.appendChild(thumb);
       });
 
-      prevBtn.addEventListener('click', (e) => { e.stopPropagation(); setPhoto(activeIdx - 1); startAutoPlay(); });
-      nextBtn.addEventListener('click', (e) => { e.stopPropagation(); setPhoto(activeIdx + 1); startAutoPlay(); });
-      lbPrev.addEventListener('click', (e) => { e.stopPropagation(); setPhoto(activeIdx - 1); });
-      lbNext.addEventListener('click', (e) => { e.stopPropagation(); setPhoto(activeIdx + 1); });
+      prevBtn.addEventListener('click', e => { e.stopPropagation(); setPhoto(activeIdx - 1); startAutoPlay(); });
+      nextBtn.addEventListener('click', e => { e.stopPropagation(); setPhoto(activeIdx + 1); startAutoPlay(); });
+      lbPrev.addEventListener('click', e => { e.stopPropagation(); setPhoto(activeIdx - 1); });
+      lbNext.addEventListener('click', e => { e.stopPropagation(); setPhoto(activeIdx + 1); });
 
-      // Touch swipe support on mobile
       let touchStartX = 0;
-      frameEl.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
-      frameEl.addEventListener('touchend', (e) => {
+      frameEl.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+      frameEl.addEventListener('touchend', e => {
         const dx = e.changedTouches[0].clientX - touchStartX;
-        if (Math.abs(dx) > 40) {
-          setPhoto(dx < 0 ? activeIdx + 1 : activeIdx - 1);
-          startAutoPlay();
-        }
+        if (Math.abs(dx) > 40) { setPhoto(dx < 0 ? activeIdx + 1 : activeIdx - 1); startAutoPlay(); }
       }, { passive: true });
     }
 
@@ -254,27 +430,46 @@ async function buildSurprise(data) {
       lightbox.hidden = false;
       clearInterval(autoTimer);
     });
-
-    document.getElementById('lightbox-close').addEventListener('click', () => {
-      lightbox.hidden = true;
-      startAutoPlay();
-    });
-    lightbox.addEventListener('click', (e) => {
-      if (e.target === lightbox) {
-        lightbox.hidden = true;
-        startAutoPlay();
-      }
-    });
+    document.getElementById('lightbox-close').addEventListener('click', () => { lightbox.hidden = true; startAutoPlay(); });
+    lightbox.addEventListener('click', e => { if (e.target === lightbox) { lightbox.hidden = true; startAutoPlay(); } });
 
     setPhoto(0);
     startAutoPlay();
-
-    document.getElementById('screen-4').removeAttribute('hidden');
-    document.getElementById('memories-btn').removeAttribute('hidden');
-    document.getElementById('skip-memories-btn').hidden = true;
+    document.getElementById('screen-3').removeAttribute('hidden');
   }
 
-  // ── SCREEN 5: Final (occasion-specific) ──────────────────────
+  // ── SCREEN 4: 3D Golden Envelope Reveal ───────────────────────
+  document.getElementById('env-title').textContent        = `One last thing, ${toName}...`;
+  document.getElementById('env-preview-icon').textContent = theme.emoji || '✦';
+  document.getElementById('env-preview-to').textContent   = `Dear ${toName},`;
+
+  const envStage = document.getElementById('envelope-stage');
+  const env3d    = document.getElementById('envelope-3d');
+  let envOpened  = false;
+  function openEnvelope() {
+    if (envOpened) return;
+    envOpened = true;
+    env3d.classList.add('opened');
+    burstParticles(envStage, ['✦', '✨', '💛', theme.emoji || '💌']);
+    setTimeout(() => showScreen(currentScreen + 1), 950);
+  }
+  envStage.addEventListener('click', openEnvelope);
+  envStage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openEnvelope(); });
+
+  // ── SCREEN 5: Ruled Ivory Parchment Letter + Finale ───────────
+  document.getElementById('letter-heart').textContent   = theme.emoji || '✦';
+  document.getElementById('letter-dear').textContent    = `Dear ${toName},`;
+  document.getElementById('letter-signoff').textContent = `— With love, ${fromName}`;
+
+  const letterBody = document.getElementById('letter-body');
+  const paras = message.split('\n').filter(Boolean);
+  (paras.length ? paras : [message]).forEach((para, i) => {
+    const p = document.createElement('p');
+    p.textContent = para;
+    p.style.animationDelay = `${i * 0.25}s`;
+    letterBody.appendChild(p);
+  });
+
   const finalCfg = theme.final || {
     title:    `You are loved, ${toName} ♡`,
     yesText:  'I felt it ✦',
@@ -284,15 +479,7 @@ async function buildSurprise(data) {
   };
   const formatText = (str) => str.replace(/\{from\}/g, fromName).replace(/\{to\}/g, toName);
 
-  document.getElementById('final-art').textContent       = theme.emoji || '✦';
-  document.getElementById('final-title').textContent     = formatText(finalCfg.title);
-  document.getElementById('final-from-line').textContent = `— ${fromName}`;
-
-  const backBtn = document.getElementById('nav-back');
-  if (backBtn) {
-    backBtn.addEventListener('click', () => showScreen(currentScreen - 1));
-  }
-
+  document.getElementById('final-title').textContent = formatText(finalCfg.title);
   const yesBtn = document.getElementById('yes-button');
   const noBtn  = document.getElementById('maybe-button');
   yesBtn.textContent = formatText(finalCfg.yesText);
@@ -300,43 +487,48 @@ async function buildSurprise(data) {
 
   yesBtn.addEventListener('click', () => {
     document.getElementById('final-message').textContent = formatText(finalCfg.yesReply);
+    burstParticles(yesBtn, theme.hearts || ['✦', '✨', '♥']);
     startHeartRain(theme.hearts);
   });
-
   noBtn.addEventListener('click', () => {
     document.getElementById('final-message').textContent = formatText(finalCfg.noReply);
   });
 
+  const backBtn = document.getElementById('nav-back');
+  if (backBtn) backBtn.addEventListener('click', () => showScreen(currentScreen - 1));
+
   initFleeButton();
   bindNextButtons();
-  // Restore last screen position after refresh
-  const _saved = parseInt(sessionStorage.getItem('ww_screen_' + uniqueId) || '0', 10);
-  showScreen(isNaN(_saved) ? 0 : _saved);
 
-  // ── Fade out loading screen ───────────────────────────────────
+  // Restore last screen position after refresh
+  const saved = parseInt(sessionStorage.getItem('ww_screen_' + uniqueId) || '0', 10);
+  showScreen(isNaN(saved) ? 0 : saved);
+
+  // Fade out loading screen
   const loadEl = document.getElementById('loading-screen');
   loadEl.classList.add('fade-out');
   setTimeout(() => {
     loadEl.style.display = 'none';
     document.getElementById('story').removeAttribute('hidden');
-  }, 650);
+  }, 600);
 }
 
 // ── Bootstrap ─────────────────────────────────────────────────────
 (async () => {
+  initCosmosStars();
   try {
-    const res  = await fetch(`/api/surprise/${uniqueId}`);
+    const res = await fetch(`/api/surprise/${uniqueId}`);
     if (!res.ok) throw new Error('not-found');
     const data = await res.json();
     await buildSurprise(data);
   } catch (err) {
     const loadEl = document.getElementById('loading-screen');
     loadEl.innerHTML = `
-      <div style="text-align:center;color:white;padding:24px">
-        <div style="font-size:4rem">🌊</div>
-        <h2 style="font-family:'Pacifico',cursive;margin:16px 0 10px;font-weight:400">Surprise not found</h2>
-        <p style="font-weight:600;opacity:.85">This link may be invalid or expired.</p>
-        <a href="/" style="display:inline-block;margin-top:20px;background:white;color:#7540bd;border-radius:40px;padding:12px 28px;font-weight:700;text-decoration:none">Create your own ✨</a>
+      <div style="text-align:center;color:#fff9ed;padding:24px">
+        <div style="font-size:4rem">✦</div>
+        <h2 style="font-family:'Playfair Display',serif;margin:16px 0 10px;font-weight:500">Surprise not found</h2>
+        <p style="opacity:.8">This link may be invalid or expired.</p>
+        <a href="/" style="display:inline-block;margin-top:20px;background:linear-gradient(135deg,#ffe094,#f0b954);color:#23121e;border-radius:40px;padding:12px 28px;font-weight:700;text-decoration:none">Create your own ✨</a>
       </div>
     `;
   }
