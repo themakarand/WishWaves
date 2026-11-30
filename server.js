@@ -59,20 +59,39 @@ const SurpriseSchema = new mongoose.Schema({
 
 const Surprise = mongoose.model('Surprise', SurpriseSchema);
 
+const UsedPromoSchema = new mongoose.Schema({
+  code:       { type: String, required: true, unique: true, index: true },
+  surpriseId: { type: String, default: '' },
+  usedAt:     { type: Date,   default: Date.now },
+});
+
+const UsedPromo = mongoose.model('UsedPromo', UsedPromoSchema);
+
 /* ─────────────────────────── Razorpay & Promo Config ────────────── */
 const RAZORPAY_KEY_ID     = (process.env.RAZORPAY_KEY_ID || '').trim();
 const RAZORPAY_KEY_SECRET = (process.env.RAZORPAY_KEY_SECRET || '').trim();
 const PRICE_INR           = Math.max(1, parseInt(process.env.PRICE_INR || '49', 10) || 49);
-const ADMIN_PROMO_CODES   = new Set(
-  (process.env.ADMIN_PROMO_CODE || '')
-    .split(',')
-    .map(c => c.trim().toLowerCase())
-    .filter(Boolean)
-);
 
-function isValidPromo(code) {
+const parseCodeSet = (raw) => new Set(
+  (raw || '').split(',').map(c => c.trim().toLowerCase()).filter(Boolean)
+);
+const ADMIN_PROMO_CODES    = parseCodeSet(process.env.ADMIN_PROMO_CODE);
+const ONE_TIME_PROMO_CODES = parseCodeSet(process.env.ONE_TIME_PROMO_CODES);
+
+async function checkPromoCode(code) {
   const clean = String(code || '').trim().toLowerCase();
-  return Boolean(clean && ADMIN_PROMO_CODES.has(clean));
+  if (!clean) return { valid: false, error: 'Invalid promo code' };
+  if (ADMIN_PROMO_CODES.has(clean)) {
+    return { valid: true, type: 'admin', clean };
+  }
+  if (ONE_TIME_PROMO_CODES.has(clean)) {
+    const alreadyUsed = await UsedPromo.findOne({ code: clean }).lean();
+    if (alreadyUsed) {
+      return { valid: false, error: 'This promo code has already been used' };
+    }
+    return { valid: true, type: 'onetime', clean };
+  }
+  return { valid: false, error: 'Invalid promo code' };
 }
 
 const paymentEnabled = Boolean(
@@ -487,16 +506,21 @@ app.get('/api/payment/config', (_req, res) => {
     enabled:  paymentEnabled,
     keyId:    paymentEnabled ? RAZORPAY_KEY_ID : '',
     priceInr: PRICE_INR,
-    hasPromo: ADMIN_PROMO_CODES.size > 0,
+    hasPromo: ADMIN_PROMO_CODES.size > 0 || ONE_TIME_PROMO_CODES.size > 0,
   });
 });
 
-// Verify admin/owner promo code
-app.post('/api/payment/verify-promo', (req, res) => {
-  if (isValidPromo(req.body?.promoCode)) {
-    return res.json({ valid: true, message: 'Promo code applied! ₹0 (Free) ✦' });
+// Verify admin/owner or one-time promo code
+app.post('/api/payment/verify-promo', async (req, res) => {
+  try {
+    const result = await checkPromoCode(req.body?.promoCode);
+    if (result.valid) {
+      return res.json({ valid: true, message: 'Promo code applied! ₹0 (Free) ✦' });
+    }
+    return res.status(400).json({ valid: false, error: result.error });
+  } catch (err) {
+    return res.status(500).json({ valid: false, error: 'Could not verify promo code' });
   }
-  return res.status(400).json({ valid: false, error: 'Invalid promo code' });
 });
 
 // Create Razorpay order
@@ -558,14 +582,23 @@ app.post('/api/create', createRateLimiter, (req, res) => {
       const theme = THEMES[occasion];
       if (!theme) return res.status(400).json({ error: 'Invalid occasion' });
 
-      // Verify payment or owner promo code when Razorpay is enabled
+      // Verify payment or promo code when Razorpay is enabled
       let paymentStatus = 'free';
       let paymentId     = '';
+      let oneTimePromoToClaim = '';
       if (paymentEnabled) {
-        if (isValidPromo(promoCode)) {
+        const hasRzpParams = Boolean(razorpay_order_id && razorpay_payment_id && razorpay_signature);
+        if (String(promoCode || '').trim() && !hasRzpParams) {
+          const promoCheck = await checkPromoCode(promoCode);
+          if (!promoCheck.valid) {
+            return res.status(400).json({ error: promoCheck.error });
+          }
           paymentStatus = 'promo';
+          if (promoCheck.type === 'onetime') {
+            oneTimePromoToClaim = promoCheck.clean;
+          }
         } else {
-          if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+          if (!hasRzpParams) {
             return res.status(402).json({ error: 'Payment is required to generate your QR' });
           }
           const expectedSig = crypto
@@ -597,6 +630,17 @@ app.post('/api/create', createRateLimiter, (req, res) => {
       }
 
       const uniqueId = generateId(10);
+
+      if (oneTimePromoToClaim) {
+        try {
+          await UsedPromo.create({ code: oneTimePromoToClaim, surpriseId: uniqueId });
+        } catch (promoErr) {
+          if (promoErr.code === 11000) {
+            return res.status(400).json({ error: 'This promo code has already been used' });
+          }
+          throw promoErr;
+        }
+      }
 
       const surprise = new Surprise({
         uniqueId,
