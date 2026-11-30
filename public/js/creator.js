@@ -45,6 +45,12 @@ function restoreDraft() {
     if (!raw) return;
     const d = JSON.parse(raw);
 
+    // If user is on Step 1 (or draft is invalid), clear session and start fresh
+    if (!d.step || d.step <= 1) {
+      localStorage.removeItem(DRAFT_KEY);
+      return;
+    }
+
     if (d.occasion)    state.occasion    = d.occasion;
     if (d.fromName)    state.fromName    = d.fromName;
     if (d.toName)      state.toName      = d.toName;
@@ -189,7 +195,11 @@ function goToStep(n) {
     el.classList.toggle('done',   s < n);
   });
 
-  saveDraft();
+  if (n <= 1) {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  } else {
+    saveDraft();
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
