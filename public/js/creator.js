@@ -483,12 +483,22 @@ async function generateSurprise() {
 }
 
 // ── QR Actions ────────────────────────────────────────────────────
+let restartTimer = null;
+function completeAndRestartSession(delayMs = 1600) {
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  clearTimeout(restartTimer);
+  restartTimer = setTimeout(() => {
+    createNew();
+  }, delayMs);
+}
+
 function downloadQR() {
   const link = document.createElement('a');
   link.href     = state.qrDataUrl;
   link.download = `WishWave-${state.toName}-QR.png`;
   link.click();
-  showToast('QR Code downloaded! 📲', 'success');
+  showToast('QR Code downloaded! Starting fresh... 📲', 'success');
+  completeAndRestartSession();
 }
 
 function copyLink() {
@@ -497,7 +507,8 @@ function copyLink() {
       const btn = document.getElementById('btn-copy');
       btn.textContent = 'Copied!';
       setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
-      showToast('Link copied! 📋', 'success');
+      showToast('Link copied! Starting fresh... 📋', 'success');
+      completeAndRestartSession();
     })
     .catch(() => showToast('Could not copy. Try manually.', 'error'));
 }
@@ -523,6 +534,8 @@ async function shareWhatsApp() {
         title: `WishWave Keepsake for ${state.toName}`,
         text:  caption,
       });
+      showToast('Shared! Starting fresh... 📲', 'success');
+      completeAndRestartSession();
       return;
     }
 
@@ -541,9 +554,11 @@ async function shareWhatsApp() {
     }
 
     window.open(`https://wa.me/?text=${encodeURIComponent(caption)}`, '_blank', 'noopener');
+    completeAndRestartSession();
   } catch (err) {
     if (err.name !== 'AbortError') {
       window.open(`https://wa.me/?text=${encodeURIComponent(caption)}`, '_blank', 'noopener');
+      completeAndRestartSession();
     }
   }
 }
