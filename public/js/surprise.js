@@ -61,6 +61,15 @@ const OCCASION_PROFILES = {
     reasonsTitle: '5 Reasons You\'re Missed',
     nextBtn: 'View All 5 Wishes →',
   },
+  confession: {
+    shape: 'heart',
+    itemIcon: '💌',
+    eyebrow: '5 UNSAID TRUTHS',
+    title: 'Unlock 5 confessions 💌',
+    subtitle: '5 things {from} never had the courage to say out loud. Tap each one!',
+    reasonsTitle: '5 Truths From {from}\'s Heart',
+    nextBtn: 'Read All 5 Truths →',
+  },
   romantic: {
     shape: 'heart',
     itemIcon: '💘',
@@ -124,6 +133,13 @@ const OCCASION_REASONS = {
     'You are always the first thought in {from}\'s day',
     'Counting the moments until we\'re together again',
     'No matter the miles, you\'re right here in {from}\'s heart',
+  ],
+  confession: [
+    'Every time your name pops up, {from} secretly smiles',
+    '{from} notices all the little things about you that nobody else does',
+    'Talking to you is easily the best part of {from}\'s day',
+    '{from} tried to hide these feelings, but they only grew stronger',
+    'Today, {from} is finally choosing honesty over fear',
   ],
   default: [
     'You are the very first thought on {from}\'s mind',

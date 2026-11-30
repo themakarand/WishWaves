@@ -382,6 +382,22 @@ const THEMES = {
       noReply:  'Sending you a sky full of warmth until we meet again, {to}. 🤍',
     },
   },
+  confession: {
+    label:     'Confession',
+    emoji:     '💌',
+    gradient:  'linear-gradient(135deg, #fbf3f8 0%, #edd7ea 42%, #e6def5 78%, #faf6fc 100%)',
+    accent:    '#8d4b7a',
+    cardBg:    'rgba(255, 255, 255, 0.75)',
+    hearts:    ['💌', '✦', '💓', '✧'],
+    animation: 'float',
+    final: {
+      title:    'Now you know the truth...',
+      yesText:  'I felt it too 💓',
+      noText:   'Wait, really?! 😳',
+      yesReply: '{from} waited so long to tell you this — thank you for listening with your heart! 💓✨',
+      noReply:  'Yes, really! Every single word from {from} was 100% honest. 💌',
+    },
+  },
 };
 
 /* ─────────────────────────── Pre-written Messages ───────────────── */
@@ -390,6 +406,11 @@ const MESSAGES = {
     "I'm truly sorry for hurting you. You mean the world to me and I never wanted to cause you pain. Please forgive me. 💜",
     "Words feel small right now, but I am deeply sorry. I value you more than anything and I promise to do better. 🙏",
     "I messed up, and I own it completely. You deserve better and I'm committed to being that person for you. ✨",
+  ],
+  confession: [
+    "I've been holding this in for a long time, and I finally found the courage to tell you — you mean so much more to me than I ever let on. 💌",
+    "Every time you're around, my heart beats a little faster. I didn't want to keep wondering 'what if' anymore — I like you, truly and deeply. 💓",
+    "Whether it's the way you smile or the calm I feel talking to you, you've quietly become my favourite part of every day. I just had to confess. ✨",
   ],
   birthday: [
     "Happy Birthday! 🎂 On this special day, I want you to know how incredibly lucky I am to have you in my life. May your day be as amazing as you are!",
