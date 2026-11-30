@@ -312,7 +312,7 @@ function bindNextButtons() {
 }
 
 // ── Screen 2 & 3: Occasion-Specific 5-Item Unlock + Reasons Stack ─
-function initInteractiveUnlock(occasion, fromName, theme) {
+function initInteractiveUnlock(occasion, fromName, theme, customReasons = []) {
   const profile   = getProfile(occasion);
   const arena     = document.getElementById('interactive-arena');
   const liveToast = document.getElementById('live-reveal-toast');
@@ -326,8 +326,14 @@ function initInteractiveUnlock(occasion, fromName, theme) {
   document.getElementById('s3-title').textContent    = profile.reasonsTitle.replace(/\{from\}/g, fromName);
   nextBtn.textContent = profile.nextBtn;
 
-  const rawReasons = OCCASION_REASONS[occasion] || OCCASION_REASONS.default;
-  const reasons = rawReasons.map(r => r.replace(/\{from\}/g, fromName));
+  const rawDefaults = OCCASION_REASONS[occasion] || OCCASION_REASONS.default;
+  const defaultReasons = rawDefaults.map(r => r.replace(/\{from\}/g, fromName));
+  const userList = Array.isArray(customReasons) ? customReasons.filter(Boolean).slice(0, 5) : [];
+  const reasons = [...userList];
+  for (const def of defaultReasons) {
+    if (reasons.length >= 5) break;
+    if (!reasons.includes(def)) reasons.push(def);
+  }
 
   // Populate Screen 3's 5 glassmorphic cards cleanly
   reasons.forEach((reasonText, idx) => {
@@ -493,7 +499,7 @@ async function buildSurprise(data) {
   document.getElementById('s1-subtitle').textContent = `${fromName} sealed a private experience just for you.`;
 
   // ── SCREEN 2 & 3: Interactive Unlock + Reasons Stack ──────────
-  initInteractiveUnlock(occasion, fromName, theme);
+  initInteractiveUnlock(occasion, fromName, theme, data.reasons || []);
 
   // ── SCREEN 4: Memories (if images exist) ──────────────────────
   if (images && images.length > 0) {

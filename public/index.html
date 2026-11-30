@@ -111,6 +111,16 @@
         <textarea id="custom-message" placeholder="Write something timeless to include in your letter..." maxlength="600" rows="4"></textarea>
         <p class="char-count" id="char-count">0 / 600</p>
 
+        <div class="divider"><span>5 REASONS TO UNLOCK (OPTIONAL)</span></div>
+        <p class="preset-label">SUGGESTED REASONS (TAP UP TO 5)</p>
+        <div class="preset-messages" id="preset-reasons"></div>
+        <div class="custom-reason-row">
+          <input type="text" id="custom-reason-input" placeholder="Or write your own reason..." maxlength="140" autocomplete="off" />
+          <button type="button" class="btn-add-reason" onclick="addCustomReason()">+ Add</button>
+        </div>
+        <div class="custom-reason-chips" id="custom-reasons-list"></div>
+        <p class="char-count" id="reasons-count">0 / 5 selected (auto-fills defaults if empty)</p>
+
         <!-- Payment & Promo Section (shown when Razorpay is enabled) -->
         <div class="payment-box" id="payment-box" hidden>
           <div class="payment-header">

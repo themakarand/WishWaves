@@ -20,6 +20,8 @@ const state = {
 
 let paymentConfig = { enabled: false, keyId: '', priceInr: 49, hasPromo: false };
 let selectedPresets = new Set();
+let selectedReasons = new Set();
+let customReasons   = [];
 
 function saveDraft() {
   try {
@@ -29,6 +31,8 @@ function saveDraft() {
       fromName:    state.fromName,
       toName:      state.toName,
       selectedPresets: [...selectedPresets],
+      selectedReasons: [...selectedReasons],
+      customReasons,
       customMessage: document.getElementById('custom-message')?.value || '',
       message:     state.message,
       qrDataUrl:   state.qrDataUrl,
@@ -61,6 +65,13 @@ function restoreDraft() {
     if (d.paymentData) state.paymentData = d.paymentData;
     if (Array.isArray(d.selectedPresets)) {
       selectedPresets = new Set(d.selectedPresets);
+    }
+    if (Array.isArray(d.selectedReasons)) {
+      selectedReasons = new Set(d.selectedReasons);
+    }
+    if (Array.isArray(d.customReasons)) {
+      customReasons = d.customReasons;
+      renderCustomReasons();
     }
 
     if (d.fromName) document.getElementById('fromName').value = d.fromName;
@@ -230,7 +241,12 @@ async function loadOccasions() {
 function selectOccasion(key, card) {
   document.querySelectorAll('.occasion-card').forEach(c => c.classList.remove('selected'));
   card.classList.add('selected');
-  if (state.occasion !== key) selectedPresets.clear();
+  if (state.occasion !== key) {
+    selectedPresets.clear();
+    selectedReasons.clear();
+    customReasons = [];
+    renderCustomReasons();
+  }
   state.occasion = key;
   saveDraft();
   setTimeout(() => goToStep(2), 300);
@@ -361,12 +377,114 @@ async function loadPresetMessages() {
   }
 }
 
-// Override goToStep to also load messages when going to step 4
+// Override goToStep to also load messages & reasons when going to step 4
 const _origGoToStep = goToStep;
 window.goToStep = function(n) {
   _origGoToStep(n);
-  if (n === 4) loadPresetMessages();
+  if (n === 4) {
+    loadPresetMessages();
+    loadPresetReasons();
+  }
 };
+
+function getTotalReasonsCount() {
+  return selectedReasons.size + customReasons.length;
+}
+
+function updateReasonsCount() {
+  const el = document.getElementById('reasons-count');
+  if (!el) return;
+  const n = getTotalReasonsCount();
+  el.textContent = n === 0
+    ? '0 / 5 selected (auto-fills defaults if empty)'
+    : `${n} / 5 reasons selected`;
+}
+
+async function loadPresetReasons() {
+  if (!state.occasion) return;
+  try {
+    const res  = await fetch(`/api/reasons/${state.occasion}`);
+    if (!res.ok) return;
+    const list = await res.json();
+    const container = document.getElementById('preset-reasons');
+    container.innerHTML = '';
+
+    list.forEach((reason) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-msg' + (selectedReasons.has(reason) ? ' chosen' : '');
+      btn.innerHTML = `<span class="preset-check">✦</span><span class="preset-text"></span>`;
+      btn.querySelector('.preset-text').textContent = reason;
+
+      btn.addEventListener('click', () => {
+        if (selectedReasons.has(reason)) {
+          selectedReasons.delete(reason);
+          btn.classList.remove('chosen');
+        } else {
+          if (getTotalReasonsCount() >= 5) {
+            showToast('Maximum 5 reasons allowed', 'error');
+            return;
+          }
+          selectedReasons.add(reason);
+          btn.classList.add('chosen');
+        }
+        updateReasonsCount();
+        saveDraft();
+      });
+      container.appendChild(btn);
+    });
+    updateReasonsCount();
+  } catch (e) {
+    console.warn('Could not load preset reasons');
+  }
+}
+
+function addCustomReason() {
+  const input = document.getElementById('custom-reason-input');
+  const val   = input.value.trim();
+  if (!val) {
+    showToast('Please type a reason first', 'error');
+    return;
+  }
+  if (getTotalReasonsCount() >= 5) {
+    showToast('Maximum 5 reasons allowed', 'error');
+    return;
+  }
+  if (customReasons.includes(val) || selectedReasons.has(val)) {
+    showToast('This reason is already added', 'error');
+    return;
+  }
+  customReasons.push(val);
+  input.value = '';
+  renderCustomReasons();
+  saveDraft();
+}
+
+function removeCustomReason(idx) {
+  customReasons.splice(idx, 1);
+  renderCustomReasons();
+  saveDraft();
+}
+
+function renderCustomReasons() {
+  const list = document.getElementById('custom-reasons-list');
+  if (!list) return;
+  list.innerHTML = '';
+  customReasons.forEach((text, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'reason-chip';
+    const label = document.createElement('span');
+    label.textContent = text;
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.textContent = '✕';
+    rm.setAttribute('aria-label', 'Remove reason');
+    rm.addEventListener('click', () => removeCustomReason(i));
+    chip.append(label, rm);
+    list.appendChild(chip);
+  });
+  updateReasonsCount();
+}
 
 function initTextarea() {
   const ta = document.getElementById('custom-message');
@@ -374,6 +492,15 @@ function initTextarea() {
     updateCharCount(ta.value);
     saveDraft();
   });
+  const reasonInput = document.getElementById('custom-reason-input');
+  if (reasonInput) {
+    reasonInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCustomReason();
+      }
+    });
+  }
 }
 
 function updateCharCount(val) {
@@ -395,6 +522,10 @@ async function submitSurprise(paymentData = null) {
     formData.append('fromName',  state.fromName);
     formData.append('toName',    state.toName);
     formData.append('message',   state.message);
+    const chosenReasons = [...selectedReasons, ...customReasons].slice(0, 5);
+    if (chosenReasons.length > 0) {
+      formData.append('reasons', JSON.stringify(chosenReasons));
+    }
     if (state.promoCode) formData.append('promoCode', state.promoCode);
     if (paymentData) {
       formData.append('razorpay_order_id',   paymentData.razorpay_order_id);
@@ -589,6 +720,9 @@ function createNew() {
 
   // Reset form fields
   selectedPresets.clear();
+  selectedReasons.clear();
+  customReasons = [];
+  renderCustomReasons();
   state.promoCode = '';
   document.getElementById('promo-input').value = '';
   document.getElementById('promo-status').hidden = true;

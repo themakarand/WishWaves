@@ -537,6 +537,63 @@ textarea:focus {
 .btn-generate { flex: 1; padding: 14px 32px; font-size: 0.95rem; }
 .btn-generate:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
 
+/* ── Custom Reasons Builder ───────────────────────────────────── */
+.custom-reason-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.custom-reason-row input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(184, 137, 42, 0.28);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font: 500 0.88rem 'Plus Jakarta Sans', sans-serif;
+  color: var(--ink);
+  outline: none;
+}
+.custom-reason-row input:focus { border-color: var(--gold); }
+.btn-add-reason {
+  background: rgba(184, 137, 42, 0.14);
+  border: 1px solid rgba(184, 137, 42, 0.45);
+  color: var(--gold);
+  border-radius: 12px;
+  padding: 0 16px;
+  font: 700 0.84rem 'Plus Jakarta Sans', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.btn-add-reason:hover { background: rgba(184, 137, 42, 0.24); }
+.custom-reason-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.reason-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(184, 137, 42, 0.14);
+  border: 1px solid rgba(184, 137, 42, 0.45);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.reason-chip button {
+  background: none;
+  border: 0;
+  color: var(--gold);
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
 /* ══════════════════════════ QR CARD ══════════════════════════ */
 .qr-card {
   background: var(--card-glass);

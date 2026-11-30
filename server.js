@@ -49,6 +49,7 @@ const SurpriseSchema = new mongoose.Schema({
   fromName:      { type: String, required: true },
   toName:        { type: String, required: true },
   message:       { type: String, required: true },
+  reasons:       [{ type: String }],
   images:        [{ url: String, publicId: String }],
   theme:         { type: Object },
   paymentStatus: { type: String, default: 'free' },
@@ -474,6 +475,122 @@ const MESSAGES = {
   ],
 };
 
+/* ─────────────────────────── Pre-written 5-Reasons Suggestions ───── */
+const REASONS = {
+  apology: [
+    "You mean far too much to me to ever let pride win",
+    "Your peace and happiness matter more than anything",
+    "Every moment without your smile feels incomplete",
+    "I truly value your heart, your trust, and your patience",
+    "Our bond is worth fixing, cherishing, and protecting",
+    "I promise to listen better and never take you for granted",
+  ],
+  confession: [
+    "Every time your name pops up, I secretly smile",
+    "I notice all the little things about you that nobody else does",
+    "Talking to you is easily the best part of my day",
+    "I tried to hide these feelings, but they only grew stronger",
+    "Today, I'm finally choosing honesty over fear",
+    "You've quietly become my favourite person in the room",
+  ],
+  birthday: [
+    "Your smile lights up every single room you walk into",
+    "You turn ordinary days into unforgettable memories",
+    "Your kindness & warmth inspire everyone around you",
+    "Life is genuinely brighter just because you are in it",
+    "This new year of your life is going to be your best yet",
+    "You deserve every bit of love & celebration today",
+  ],
+  anniversary: [
+    "Every year with you feels like my favourite chapter",
+    "You are my safest place and my greatest adventure",
+    "Even the smallest moments with you feel magical",
+    "You've made every high sweeter and every low lighter",
+    "Here is to forever — and a thousand more memories",
+    "I would choose you all over again in every lifetime",
+  ],
+  engagement: [
+    "Two hearts choosing each other for a lifetime",
+    "Your love story is everyone's favourite fairytale",
+    "Every smile between you two glows with pure magic",
+    "Together you make the most radiant team",
+    "Forever begins right here, hand in hand",
+    "Wishing you endless laughter and timeless love",
+  ],
+  valentines: [
+    "You are the very first thought on my mind every morning",
+    "Your laugh is my favourite sound in the entire world",
+    "With you, every ordinary day feels like Valentine's Day",
+    "You make me feel truly seen, understood, and loved",
+    "There is nobody else I would rather do life with",
+    "My heart feels completely at home with you",
+  ],
+  roseday: [
+    "Just like a rose, you bring grace and beauty to my life",
+    "Every little memory with you blooms brighter with time",
+    "Your presence turns even dull days into spring",
+    "You deserve a whole garden of happiness and warmth",
+    "One rose could never express how much you mean to me",
+    "Your smile is softer and brighter than any petal",
+  ],
+  kissday: [
+    "Some feelings are too deep for words — only a kiss can say it",
+    "Just thinking of you brings warmth to my whole day",
+    "Every moment close to you feels like pure magic",
+    "You're the reason my heart skips a beat every time",
+    "Sending all my love, warmth, and affection your way",
+    "Forever craving your smile and your closeness",
+  ],
+  hugday: [
+    "A hug from you fixes even the hardest days instantly",
+    "Your arms feel like the safest place in the world",
+    "Whenever life gets heavy, you are my calm",
+    "Sending you warmth that lingers long after today",
+    "You always know how to make me feel comforted and loved",
+    "Nobody gives warmer, more healing hugs than you",
+  ],
+  proposeday: [
+    "From the moment I met you, my heart knew its home",
+    "Every future I imagine has you right beside me",
+    "I don't just want a moment with you — I want a lifetime",
+    "You are the answer to every silent wish I ever made",
+    "Loving you is the best decision my heart ever made",
+    "Will you let me hold your hand through every season?",
+  ],
+  friendshipday: [
+    "You show up even when no one else knows what to say",
+    "With you, even silence feels warm and effortless",
+    "Half of my best memories in life start with you",
+    "You celebrate my wins like they are your own",
+    "A friend like you is a once-in-a-lifetime blessing",
+    "Thank you for always keeping it real and having my back",
+  ],
+  propose: [
+    "You are my calm, my joy, and my favourite person",
+    "Every road in my heart leads straight back to you",
+    "Life feels richer, warmer, and brighter with you in it",
+    "I want to build a thousand memories by your side",
+    "Today I'm asking with all my heart — be mine forever",
+    "Nothing compares to the magic we share together",
+  ],
+  loveyou: [
+    "You are my favourite thought before I fall asleep",
+    "Loving you is the easiest thing I have ever done",
+    "Your happiness means the entire world to me",
+    "Every heartbeat of mine quietly whispers your name",
+    "Thank you for being my peace, my joy, and my love",
+    "I love you more than yesterday, less than tomorrow",
+  ],
+  missyou: [
+    "Every quiet evening reminds me of your laugh",
+    "Distance only proves how deeply you matter to me",
+    "You are always the first thought in my day",
+    "Counting the moments until we're together again",
+    "No matter the miles, you're right here in my heart",
+    "Everything feels a little incomplete without you around",
+  ],
+};
+
 /* ─────────────────────────── API Routes ─────────────────────────── */
 
 // Health check (for debugging Render env/DB status)
@@ -503,6 +620,13 @@ app.get('/api/messages/:occasion', (req, res) => {
   const msgs = MESSAGES[req.params.occasion];
   if (!msgs) return res.status(404).json({ error: 'Occasion not found' });
   res.json(msgs);
+});
+
+// Get 5-reason suggestions for an occasion
+app.get('/api/reasons/:occasion', (req, res) => {
+  const list = REASONS[req.params.occasion];
+  if (!list) return res.status(404).json({ error: 'Occasion not found' });
+  res.json(list);
 });
 
 // Lightweight in-memory rate limiter for /api/create (15 requests / 15 min per IP)
@@ -584,6 +708,7 @@ app.post('/api/create', createRateLimiter, (req, res) => {
         fromName,
         toName,
         message,
+        reasons: rawReasons,
         promoCode,
         razorpay_order_id,
         razorpay_payment_id,
@@ -663,12 +788,26 @@ app.post('/api/create', createRateLimiter, (req, res) => {
         }
       }
 
+      let parsedReasons = [];
+      if (rawReasons) {
+        try {
+          const arr = typeof rawReasons === 'string' ? JSON.parse(rawReasons) : rawReasons;
+          if (Array.isArray(arr)) {
+            parsedReasons = arr
+              .map(r => String(r || '').trim().slice(0, 160))
+              .filter(Boolean)
+              .slice(0, 5);
+          }
+        } catch { /* ignore invalid reasons JSON */ }
+      }
+
       const surprise = new Surprise({
         uniqueId,
         occasion,
         fromName:  fromName.trim(),
         toName:    toName.trim(),
         message:   message.trim(),
+        reasons:   parsedReasons,
         images,
         theme,
         paymentStatus,
