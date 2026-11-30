@@ -396,8 +396,8 @@ function updateReasonsCount() {
   if (!el) return;
   const n = getTotalReasonsCount();
   el.textContent = n === 0
-    ? '0 / 5 selected (auto-fills defaults if empty)'
-    : `${n} / 5 reasons selected`;
+    ? '0 / 5 selected (leave empty for defaults)'
+    : `${n} / 5 reasons selected (only these ${n} will appear)`;
 }
 
 async function loadPresetReasons() {

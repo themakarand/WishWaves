@@ -320,20 +320,22 @@ function initInteractiveUnlock(occasion, fromName, theme, customReasons = []) {
   const counterEl = document.getElementById('pop-counter');
   const nextBtn   = document.getElementById('unlock-next-btn');
 
-  document.getElementById('s2-eyebrow').textContent  = profile.eyebrow;
-  document.getElementById('s2-title').textContent    = profile.title;
-  document.getElementById('s2-subtitle').textContent = profile.subtitle.replace(/\{from\}/g, fromName);
-  document.getElementById('s3-title').textContent    = profile.reasonsTitle.replace(/\{from\}/g, fromName);
-  nextBtn.textContent = profile.nextBtn;
-
   const rawDefaults = OCCASION_REASONS[occasion] || OCCASION_REASONS.default;
   const defaultReasons = rawDefaults.map(r => r.replace(/\{from\}/g, fromName));
   const userList = Array.isArray(customReasons) ? customReasons.filter(Boolean).slice(0, 5) : [];
-  const reasons = [...userList];
-  for (const def of defaultReasons) {
-    if (reasons.length >= 5) break;
-    if (!reasons.includes(def)) reasons.push(def);
-  }
+  // Show ONLY the reasons the creator selected/added; use 5 defaults only if none were added
+  const reasons = userList.length > 0 ? userList : defaultReasons.slice(0, 5);
+  const count   = reasons.length;
+
+  const replaceCount = (str) => str
+    .replace(/\{from\}/g, fromName)
+    .replace(/\b5\b/g, String(count));
+
+  document.getElementById('s2-eyebrow').textContent  = replaceCount(profile.eyebrow);
+  document.getElementById('s2-title').textContent    = replaceCount(profile.title);
+  document.getElementById('s2-subtitle').textContent = replaceCount(profile.subtitle);
+  document.getElementById('s3-title').textContent    = replaceCount(profile.reasonsTitle);
+  nextBtn.textContent = replaceCount(profile.nextBtn);
 
   // Populate Screen 3's 5 glassmorphic cards cleanly
   reasons.forEach((reasonText, idx) => {
@@ -382,11 +384,11 @@ function initInteractiveUnlock(occasion, fromName, theme, customReasons = []) {
   }
 
   function updateUnlockProgress() {
-    const count = poppedSet.size;
-    counterEl.textContent = `${count} / ${reasons.length} unlocked`;
-    if (count >= reasons.length) {
+    const unlocked = poppedSet.size;
+    counterEl.textContent = `${unlocked} / ${reasons.length} unlocked`;
+    if (unlocked >= reasons.length) {
       nextBtn.hidden = false;
-      counterEl.textContent = 'All 5 unlocked ✨';
+      counterEl.textContent = `All ${reasons.length} unlocked ✨`;
     }
   }
 
