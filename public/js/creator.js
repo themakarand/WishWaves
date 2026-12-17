@@ -567,6 +567,12 @@ async function submitSurprise(paymentData = null) {
 }
 
 async function generateSurprise() {
+  if (state.photos.length === 0) {
+    showToast('Please select at least 1 photograph first', 'error');
+    goToStep(3);
+    return;
+  }
+
   const customMsg = document.getElementById('custom-message').value.trim();
   const parts     = [...selectedPresets];
   if (customMsg) parts.push(customMsg);

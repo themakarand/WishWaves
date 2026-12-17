@@ -770,6 +770,11 @@ app.post('/api/create', createRateLimiter, (req, res) => {
           if (failed.length > 0) {
             console.warn('⚠️ Some Cloudinary uploads failed:', failed[0].reason?.message);
           }
+          if (images.length === 0 && failed.length > 0) {
+            return res.status(502).json({
+              error: `Photo upload failed (${failed[0].reason?.message || 'Cloudinary error'}). Please try again.`,
+            });
+          }
         } else {
           images = req.files.map(saveBufferLocally);
         }
